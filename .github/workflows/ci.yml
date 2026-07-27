@@ -31,7 +31,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Verify and assemble
         run: ./gradlew check assembleDebug :app:assembleBenchmark :benchmark:assembleBenchmarkRelease
@@ -60,7 +60,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Measure cold startup on the physical benchmark device
         run: ./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest --console=plain
@@ -94,7 +94,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Enable KVM access
         run: sudo chmod 0666 /dev/kvm
@@ -132,7 +132,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Seed the pinned Stalwart integration server
         run: docker/seed-stalwart.sh
