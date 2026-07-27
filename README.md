@@ -7,7 +7,7 @@ offline-first storage and strict per-account isolation.
 
 ## Build
 
-Install JDK 17 and Android SDK 36, then run:
+Install JDK 21 and Android SDK 36, then run:
 
 ```shell
 ./gradlew check
