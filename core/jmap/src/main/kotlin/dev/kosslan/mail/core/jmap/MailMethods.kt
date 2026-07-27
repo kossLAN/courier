@@ -275,6 +275,12 @@ internal val EMAIL_FULL_PROPERTIES =
             "bcc",
             "replyTo",
             "sentAt",
-            "header:Message-ID:asText",
-            "header:References:asText",
+            // RFC 8621 4.1.3 makes messageId and references mandatory Email
+            // properties. The generic `header:...:asText` form is optional and
+            // restricted to fields RFC 5322 does not define, so asking for
+            // Message-ID that way earns an invalidArguments rejection from a
+            // strict server — and RFC 8620 5.1 fails the whole Email/get with
+            // it, leaving every message body unreadable.
+            "messageId",
+            "references",
         )

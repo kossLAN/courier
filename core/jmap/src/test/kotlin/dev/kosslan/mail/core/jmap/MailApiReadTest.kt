@@ -227,8 +227,8 @@ class MailApiReadTest {
         val result = api.getFullEmail("e1")
 
         assertEquals("html", result.htmlBody.single().partId)
-        assertEquals("<message-1@example.com>", result.messageId)
-        assertEquals("<message-0@example.com>", result.references)
+        assertEquals(listOf("message-1@example.com"), result.messageId)
+        assertEquals(listOf("message-0@example.com"), result.references)
         val arguments = requestArguments()
         assertTrue(arguments.getValue("fetchHTMLBodyValues").jsonPrimitive.content.toBoolean())
         assertTrue(arguments.getValue("fetchTextBodyValues").jsonPrimitive.content.toBoolean())
@@ -236,8 +236,25 @@ class MailApiReadTest {
         assertEquals(512_000, arguments.getValue("maxBodyValueBytes").jsonPrimitive.content.toInt())
         val properties = arguments.getValue("properties").jsonArray.map { it.jsonPrimitive.content }
         assertTrue("bodyStructure" in properties)
-        assertTrue("header:Message-ID:asText" in properties)
-        assertTrue("header:References:asText" in properties)
+        assertTrue("messageId" in properties)
+        assertTrue("references" in properties)
+    }
+
+    // RFC 8620 5.1 fails a whole Foo/get on one unknown property, so asking for
+    // Message-ID through the optional `header:...:asText` form cost every body
+    // on servers that only implement the mandatory parsed properties.
+    @Test
+    fun `should never request message ids through the optional header text form`() = runTest {
+        connect()
+        server.enqueueJson(emailGetResponse(full = true))
+
+        api.getFullEmail("e1")
+
+        val properties = requestArguments()
+            .getValue("properties")
+            .jsonArray
+            .map { it.jsonPrimitive.content }
+        assertTrue(properties.none { it.startsWith("header:") }, "requested $properties")
     }
 
     @Test
@@ -294,8 +311,8 @@ class MailApiReadTest {
                 """,
                 "htmlBody": [{"partId": "html", "type": "text/html"}],
                 "bodyValues": {"html": {"value": "<p>Body</p>"}},
-                "header:Message-ID:asText": "<message-1@example.com>",
-                "header:References:asText": "<message-0@example.com>"
+                "messageId": ["message-1@example.com"],
+                "references": ["message-0@example.com"]
                 """
             } else {
                 ""

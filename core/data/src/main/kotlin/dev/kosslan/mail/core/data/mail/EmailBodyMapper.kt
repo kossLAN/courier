@@ -43,10 +43,22 @@ internal fun StoredEmailBody.toDomain(json: Json = JmapJson.default): EmailBody 
         plainText = plainText,
         attachments = email.attachments.map(EmailAttachmentDto::toDomain),
         rawBlobId = email.blobId,
-        messageId = email.messageId,
-        references = email.references,
+        messageId = email.messageId.toHeaderText(),
+        references = email.references.toHeaderText(),
     )
 }
+
+/**
+ * Rebuilds an RFC 5322 header value from the parsed form. RFC 8621 strips the
+ * angle brackets, but In-Reply-To and References must carry them, so they go
+ * back on — tolerating a server that never removed them.
+ */
+private fun List<String>?.toHeaderText(): String? = this
+    ?.filter(String::isNotBlank)
+    ?.takeIf(List<String>::isNotEmpty)
+    ?.joinToString(separator = " ") { id ->
+        if (id.startsWith("<")) id else "<$id>"
+    }
 
 private fun EmailDto.bodyText(parts: List<EmailBodyPartDto>): String? = parts
     .mapNotNull { part -> part.partId?.let(bodyValues::get)?.value }

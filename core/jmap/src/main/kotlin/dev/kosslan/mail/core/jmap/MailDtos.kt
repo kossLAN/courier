@@ -93,10 +93,10 @@ public data class EmailDto(
     public val attachments: List<EmailAttachmentDto> = emptyList(),
     public val blobId: String? = null,
     public val bodyStructure: EmailBodyPartDto? = null,
-    @SerialName("header:Message-ID:asText")
-    public val messageId: String? = null,
-    @SerialName("header:References:asText")
-    public val references: String? = null,
+    /** RFC 8621 parsed form: message ids with their angle brackets removed. */
+    public val messageId: List<String>? = null,
+    /** RFC 8621 parsed form: message ids with their angle brackets removed. */
+    public val references: List<String>? = null,
 )
 
 /** Wire representation of an RFC 8621 Thread object. */
