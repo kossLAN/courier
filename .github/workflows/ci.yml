@@ -74,7 +74,7 @@ jobs:
 
       - name: Archive benchmark reports and traces
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: startup-benchmark
           path: benchmark/build/outputs
@@ -108,7 +108,7 @@ jobs:
 
       - name: Archive managed-device results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: managed-device-critical-flows
           path: |
