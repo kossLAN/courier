@@ -100,17 +100,27 @@ public fun MailRoute(
         onDraftsBack = { showDrafts = false },
         onAction = viewModel::onAction,
         onUnifiedReturn = unifiedThreadExit(onUnifiedReturn, initialDeepLink, state),
-        openedFromUnified = onUnifiedReturn != null,
         onCompose = startCompose,
         onOpenSendQueue = { showScheduled = true },
         onOpenDrafts = { showDrafts = true },
         undoDraftId = undoDraftId,
         onDismissQueuedSend = { undoDraftId = null },
         accounts = accounts,
-        accountMailboxes = directory.accountMailboxes,
+        accountMailboxes = directory.accountMailboxes.including(accountId, state.mailboxes),
         navigation = navigation,
     )
 }
+
+/**
+ * The graph-scoped directory accumulates one account at a time, so this entry's
+ * own tree can still be missing from it on the first frames; its own state
+ * already has it.
+ */
+private fun Map<String, List<Mailbox>>.including(
+    accountId: String,
+    mailboxes: List<Mailbox>,
+): Map<String, List<Mailbox>> =
+    if (containsKey(accountId)) this else this + (accountId to mailboxes)
 
 /**
  * Returning to the unified inbox is only right while the deep-linked
@@ -180,7 +190,6 @@ private fun MailSurfaceHost(
     onDraftsBack: () -> Unit,
     onAction: (MailAction) -> Unit,
     onUnifiedReturn: (() -> Unit)?,
-    openedFromUnified: Boolean,
     onCompose: (ComposeRequest) -> Unit,
     onOpenSendQueue: () -> Unit,
     onOpenDrafts: () -> Unit,
@@ -225,7 +234,6 @@ private fun MailSurfaceHost(
                     state = state,
                     onAction = onAction,
                     onUnifiedReturn = onUnifiedReturn,
-                    openedFromUnified = openedFromUnified,
                     onCompose = onCompose,
                     onOpenSendQueue = onOpenSendQueue,
                     onOpenDrafts = onOpenDrafts,
@@ -253,7 +261,6 @@ private fun MailSurface(
     state: MailUiState,
     onAction: (MailAction) -> Unit,
     onUnifiedReturn: (() -> Unit)?,
-    openedFromUnified: Boolean,
     onCompose: (ComposeRequest) -> Unit,
     onOpenSendQueue: () -> Unit,
     onOpenDrafts: () -> Unit,
@@ -274,22 +281,19 @@ private fun MailSurface(
     ) { mailboxesVisible ->
         if (mailboxesVisible) {
             MailboxNavigationScreen(
-                state = state,
                 accounts = accounts,
                 accountMailboxes = accountMailboxes,
-                activeAccountId = activeAccountId,
-                // A mail opened from the unified inbox belongs to that flow;
-                // highlighting the owning account's inbox here reads as a
-                // stale selection.
-                unifiedSelected = openedFromUnified,
                 onBack = { showMailboxes = false },
-                onMailboxSelect = { mailboxId ->
-                    onAction(MailAction.MailboxSelected(mailboxId))
+                onMailboxSelect = { selectedAccountId, mailboxId ->
                     showMailboxes = false
-                },
-                onAccountMailboxSelect = { selectedAccountId, mailboxId ->
-                    showMailboxes = false
-                    navigation.onOpenAccountMailbox(selectedAccountId, mailboxId)
+                    // This entry already owns its account's repository, so
+                    // staying inside it avoids a navigation round trip that
+                    // would rebuild the list for the mailbox next door.
+                    if (selectedAccountId == activeAccountId) {
+                        onAction(MailAction.MailboxSelected(mailboxId))
+                    } else {
+                        navigation.onOpenAccountMailbox(selectedAccountId, mailboxId)
+                    }
                 },
                 navigation = navigation,
             )

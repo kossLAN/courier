@@ -25,12 +25,13 @@ private fun CalendarEditorDarkPreview() {
     }
 }
 
-internal fun previewEditorCalendars(): List<Calendar> =
-    listOf(Calendar(CalendarKey("acc-1", "personal"), "Personal", mayWrite = true))
+internal fun previewEditorCalendars(): List<Calendar> = listOf(
+    Calendar(CalendarKey("personal-account", "acc-1", "personal"), "Personal", mayWrite = true),
+)
 
 internal fun previewEditor(): CalendarEditorUiState = newCalendarEditor(
     type = CalendarItemType.EVENT,
-    calendar = CalendarKey("acc-1", "personal"),
+    calendar = CalendarKey("personal-account", "acc-1", "personal"),
     date = PREVIEW_EDITOR_DATE,
 ).copy(title = "Design review", attendees = "guest@example.com")
 

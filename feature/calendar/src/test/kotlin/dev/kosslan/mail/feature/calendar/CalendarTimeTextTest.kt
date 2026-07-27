@@ -41,10 +41,10 @@ class CalendarTimeTextTest {
     private fun eventStartingAt(localStart: LocalDateTime): CalendarEvent {
         val start = localStart.toInstant(ZoneOffset.UTC)
         return CalendarEvent(
-            key = CalendarEventKey("acc-1", "event"),
+            key = CalendarEventKey("local-account", "acc-1", "event"),
             serverId = "event",
             uid = "uid-event",
-            calendarKeys = setOf(CalendarKey("acc-1", "personal")),
+            calendarKeys = setOf(CalendarKey("local-account", "acc-1", "personal")),
             title = "Event",
             localStart = localStart,
             startInstant = start,

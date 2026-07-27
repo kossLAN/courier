@@ -32,7 +32,7 @@ class CalendarEventColorTest {
 }
 
 private fun calendar(color: String?): Calendar = Calendar(
-    key = CalendarKey("acc-1", "cal-1"),
+    key = CalendarKey("local-account", "acc-1", "cal-1"),
     name = "Personal",
     color = color,
 )

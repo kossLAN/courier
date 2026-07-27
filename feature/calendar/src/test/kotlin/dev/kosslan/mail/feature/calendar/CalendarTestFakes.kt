@@ -62,7 +62,11 @@ internal class FakeCalendarRepository(
         val start = draft.start.toInstant(ZoneOffset.UTC)
         return AppResult.Success(
             CalendarEvent(
-                key = CalendarEventKey(draft.calendar.accountId, "created"),
+                key = CalendarEventKey(
+                    draft.calendar.localAccountId,
+                    draft.calendar.accountId,
+                    "created",
+                ),
                 serverId = "created",
                 uid = "created",
                 calendarKeys = setOf(draft.calendar),
@@ -152,6 +156,8 @@ internal class FakeCalendarSessionManager(private val calendarRepository: Calend
     override fun mailRepository(accountId: String): MailRepository? = null
 
     override fun calendarRepository(accountId: String): CalendarRepository = calendarRepository
+
+    override fun unifiedCalendarRepository(): CalendarRepository = calendarRepository
 
     override suspend fun sync(accountId: String): AppResult<Unit> = AppResult.Success(Unit)
 

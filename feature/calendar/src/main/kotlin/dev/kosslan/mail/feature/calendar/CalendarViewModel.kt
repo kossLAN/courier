@@ -35,21 +35,24 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Retains calendar view state and observes one account's expanded event cache. */
+/**
+ * Retains calendar view state and observes every connected account's expanded
+ * event cache as one calendar. Each event carries the calendar it was made on,
+ * and the repository routes writes back to that account.
+ */
 @HiltViewModel
 @Suppress("TooManyFunctions") // Owns calendar observation and navigation for one screen.
 public class CalendarViewModel @Inject internal constructor(
-    private val accountSessionManager: AccountSessionManager,
+    accountSessionManager: AccountSessionManager,
     private val settingsRepository: SettingsRepository,
     private val clock: Clock,
 ) : ViewModel() {
     private val deviceZone: ZoneId = ZoneId.systemDefault()
     private val mutableState = MutableStateFlow(CalendarUiState(selectedDate = today()))
     private val effectChannel = Channel<CalendarEffect>(Channel.BUFFERED)
-    private var repository: CalendarRepository? = null
-    private var calendarJob: Job? = null
+    private val repository: CalendarRepository? =
+        accountSessionManager.unifiedCalendarRepository()
     private var eventJob: Job? = null
-    private var settingsJob: Job? = null
     private var visibilityInitialized = false
     private val mutations =
         CalendarMutationCoordinator(
@@ -83,11 +86,21 @@ public class CalendarViewModel @Inject internal constructor(
     private var observedEvents: List<CalendarEvent> = emptyList()
     private var observedRange: CalendarRange? = null
 
+    init {
+        if (repository == null) {
+            mutableState.update { it.copy(error = CalendarError.UNSUPPORTED) }
+        } else {
+            observeCalendars()
+            observeSettings()
+            // Populate the cache as soon as the screen opens instead of
+            // waiting for the next account-wide sync pass.
+            refresh()
+        }
+    }
+
     internal fun onAction(action: CalendarAction) {
         if (mutations.handle(action) || handleNavigation(action)) return
         when (action) {
-            is CalendarAction.AccountChanged -> selectAccount(action.accountId)
-
             is CalendarAction.SearchChanged ->
                 mutableState.update {
                     it.copy(
@@ -120,41 +133,17 @@ public class CalendarViewModel @Inject internal constructor(
         return true
     }
 
-    private fun selectAccount(accountId: String) {
-        if (mutableState.value.accountId == accountId) return
-        calendarJob?.cancel()
-        eventJob?.cancel()
-        settingsJob?.cancel()
-        repository = accountSessionManager.calendarRepository(accountId)
-        visibilityInitialized = false
-        observedRange = null
-        mutableState.update {
-            it.copy(
-                accountId = accountId,
-                selectedDate = today(),
-                calendars = emptyList(),
-                visibleCalendars = emptySet(),
-                events = emptyList(),
-                editor = null,
-                scopeRequest = null,
-                error =
-                    if (repository == null) CalendarError.UNSUPPORTED else null,
-            )
-        }
-        observeCalendars()
-        observeSettings(accountId)
-        // Populate the cache as soon as the screen opens instead of waiting
-        // for the next account-wide sync pass.
-        if (repository != null) refresh()
-    }
-
-    private fun observeSettings(accountId: String) {
-        settingsJob =
-            viewModelScope.launch {
-                settingsRepository.observe(accountId).collect { settings ->
-                    applyCalendarSettings(settings.calendar)
-                }
+    /**
+     * The calendar spans every account, so its rendering preferences are read
+     * from the global document rather than resolved against one account's
+     * replacements.
+     */
+    private fun observeSettings() {
+        viewModelScope.launch {
+            settingsRepository.observeGlobal().collect { settings ->
+                applyCalendarSettings(settings.calendar)
             }
+        }
     }
 
     private fun applyCalendarSettings(settings: CalendarSettings) {
@@ -185,24 +174,33 @@ public class CalendarViewModel @Inject internal constructor(
 
     private fun observeCalendars() {
         val currentRepository = repository ?: return
-        calendarJob =
-            viewModelScope.launch {
-                currentRepository.observeCalendars().collect { calendars ->
-                    val visible =
-                        if (visibilityInitialized) {
-                            mutableState.value.visibleCalendars.intersect(
-                                calendars.mapTo(mutableSetOf()) { it.key },
-                            )
-                        } else {
-                            visibilityInitialized = true
-                            calendars.filter { it.isVisible }.mapTo(mutableSetOf()) { it.key }
-                        }
-                    mutableState.update {
-                        it.copy(calendars = calendars, visibleCalendars = visible)
+        viewModelScope.launch {
+            currentRepository.observeCalendars().collect { calendars ->
+                val visible =
+                    if (visibilityInitialized) {
+                        // An account connecting later brings calendars the
+                        // reader has never had a chance to hide, so show them
+                        // and keep the choices already made about the rest.
+                        val known = mutableState.value.calendars.mapTo(mutableSetOf()) { it.key }
+                        val retained = mutableState.value.visibleCalendars
+                        calendars
+                            .filter { calendar ->
+                                if (calendar.key in known) {
+                                    calendar.key in retained
+                                } else {
+                                    calendar.isVisible
+                                }
+                            }.mapTo(mutableSetOf()) { it.key }
+                    } else {
+                        visibilityInitialized = true
+                        calendars.filter { it.isVisible }.mapTo(mutableSetOf()) { it.key }
                     }
-                    observeEvents()
+                mutableState.update {
+                    it.copy(calendars = calendars, visibleCalendars = visible)
                 }
+                observeEvents()
             }
+        }
     }
 
     private fun observeEvents() {

@@ -207,7 +207,6 @@ abstract class MailCriticalFlowScenarios {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 MailTheme {
                     MailboxNavigationScreen(
-                        state = previewInboxState(),
                         accounts =
                             listOf(
                                 testAccount("personal", "Personal"),
@@ -218,11 +217,8 @@ abstract class MailCriticalFlowScenarios {
                                 "personal" to previewInboxState().mailboxes,
                                 "work" to listOf(testMailbox("work-inbox", "Work inbox")),
                             ),
-                        activeAccountId = "personal",
-                        unifiedSelected = false,
                         onBack = {},
-                        onMailboxSelect = {},
-                        onAccountMailboxSelect = { accountId, mailboxId ->
+                        onMailboxSelect = { accountId, mailboxId ->
                             opened = accountId to mailboxId
                         },
                         navigation = MailNavigationActions(),
@@ -268,14 +264,10 @@ abstract class MailCriticalFlowScenarios {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 MailTheme {
                     MailboxNavigationScreen(
-                        state = previewInboxState(),
                         accounts = listOf(testAccount("personal", "Personal")),
                         accountMailboxes = mapOf("personal" to previewInboxState().mailboxes),
-                        activeAccountId = "personal",
-                        unifiedSelected = false,
                         onBack = {},
-                        onMailboxSelect = {},
-                        onAccountMailboxSelect = { _, _ -> },
+                        onMailboxSelect = { _, _ -> },
                         navigation = MailNavigationActions(),
                     )
                 }

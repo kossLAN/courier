@@ -6,16 +6,33 @@ import java.time.LocalDateTime
 /** JSCalendar participationStatus for an invitee who has not responded yet. */
 public const val DEFAULT_PARTICIPATION_STATUS: String = "needs-action"
 
-/** Account-qualified identifier for a JMAP calendar. */
-public data class CalendarKey(public val accountId: String, public val id: String) {
-    /** Stable string form suitable for navigation and selection state. */
-    override fun toString(): String = "$accountId:$id"
+/**
+ * Account-qualified identifier for a JMAP calendar.
+ *
+ * Both accounts are needed. [localAccountId] names the signed-in account whose
+ * session owns the calendar and decides which session a read or write is routed
+ * to; [accountId] is the JMAP account holding it, which is that session's
+ * primary account or one shared with it. Two signed-in accounts on different
+ * servers routinely report the same JMAP account id, so the JMAP id alone does
+ * not identify a calendar across the unified surface.
+ */
+public data class CalendarKey(
+    public val localAccountId: String,
+    public val accountId: String,
+    public val id: String,
+) {
+    /** Stable string form suitable for navigation and visibility state. */
+    override fun toString(): String = "$localAccountId:$accountId:$id"
 }
 
 /** Account-qualified identifier for a raw event or expanded occurrence. */
-public data class CalendarEventKey(public val accountId: String, public val id: String) {
+public data class CalendarEventKey(
+    public val localAccountId: String,
+    public val accountId: String,
+    public val id: String,
+) {
     /** Stable string form suitable for Compose item keys. */
-    override fun toString(): String = "$accountId:$id"
+    override fun toString(): String = "$localAccountId:$accountId:$id"
 }
 
 /** Calendar metadata exposed to feature modules. */
@@ -28,7 +45,6 @@ public data class Calendar(
     public val isDefault: Boolean = false,
     public val mayWrite: Boolean = false,
     public val isShared: Boolean = false,
-    public val isBirthday: Boolean = false,
 )
 
 /** Half-open local date-time range requested by a calendar view. */

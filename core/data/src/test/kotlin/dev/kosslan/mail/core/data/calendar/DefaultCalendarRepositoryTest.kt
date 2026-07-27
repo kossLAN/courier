@@ -16,10 +16,6 @@ import dev.kosslan.mail.core.model.CalendarParticipationStatus
 import dev.kosslan.mail.core.model.CalendarRange
 import dev.kosslan.mail.core.model.CalendarRecurrenceFrequency
 import dev.kosslan.mail.core.model.RecurrenceEditScope
-import dev.kosslan.mail.lib.jscalendar.BIRTHDAY_CALENDAR_ID
-import dev.kosslan.mail.lib.jscalendar.BirthdayAnniversary
-import dev.kosslan.mail.lib.jscalendar.BirthdayContact
-import dev.kosslan.mail.lib.jscalendar.BirthdayDate
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -40,49 +36,10 @@ import org.junit.jupiter.api.Test
 
 class DefaultCalendarRepositoryTest {
     @Test
-    fun `birthday contacts appear through a read only virtual calendar`() = runTest {
-        val birthdays =
-            MutableStateFlow(
-                listOf(
-                    BirthdayContact(
-                        id = "contact-1",
-                        displayName = "Ada Lovelace",
-                        anniversaries =
-                            mapOf(
-                                "birth" to
-                                    BirthdayAnniversary(
-                                        kind = "birth",
-                                        date = BirthdayDate.Full(LocalDate.parse("1815-12-10")),
-                                    ),
-                            ),
-                    ),
-                ),
-            )
-        val repository =
-            DefaultCalendarRepository(
-                storage = FakeCalendarStorage(),
-                remote = FakeCalendarRemote(),
-                deviceZone = ZoneId.of("America/New_York"),
-                services =
-                    CalendarRepositoryServices(
-                        birthdayContactSource = BirthdayContactSource { birthdays },
-                    ),
-            )
+    fun `only server reported calendars are exposed`() = runTest {
+        val repository = repository(FakeCalendarStorage(), FakeCalendarRemote())
 
-        val calendar = repository.observeCalendars().first().single()
-        val events =
-            repository
-                .observeEvents(
-                    CalendarRange(
-                        start = LocalDateTime.parse("2026-12-01T00:00:00"),
-                        endExclusive = LocalDateTime.parse("2027-01-01T00:00:00"),
-                    ),
-                ).first()
-
-        assertEquals(BIRTHDAY_CALENDAR_ID, calendar.key.id)
-        assertFalse(calendar.mayWrite)
-        assertEquals("🎂 Ada Lovelace (211)", events.single().title)
-        assertTrue(events.single().isReadOnly)
+        assertTrue(repository.observeCalendars().first().isEmpty())
     }
 
     @Test
@@ -237,15 +194,11 @@ class DefaultCalendarRepositoryTest {
         repository.refresh()
 
         assertEquals(
-            listOf("acc-1:default", "acc-shared:default"),
-            repository
-                .observeCalendars()
-                .first()
-                .filterNot { it.isBirthday }
-                .map { it.key.toString() },
+            listOf("local-account:acc-1:default", "local-account:acc-shared:default"),
+            repository.observeCalendars().first().map { it.key.toString() },
         )
         assertEquals(
-            listOf("acc-1:event", "acc-shared:event"),
+            listOf("local-account:acc-1:event", "local-account:acc-shared:event"),
             repository.observeEvents(julyRange()).first().map { it.key.toString() },
         )
     }
@@ -294,7 +247,9 @@ class DefaultCalendarRepositoryTest {
             repository
                 .observeEvents(
                     range = julyRange(),
-                    visibleCalendars = setOf(CalendarKey("acc-shared", "default")),
+                    visibleCalendars = setOf(
+                        CalendarKey(TEST_LOCAL_ACCOUNT_ID, "acc-shared", "default"),
+                    ),
                 ).first()
 
         assertEquals(listOf("shared"), events.map { it.serverId })
@@ -309,7 +264,7 @@ class DefaultCalendarRepositoryTest {
         val result =
             repository.createEvent(
                 CalendarEventDraft(
-                    calendar = CalendarKey("acc-1", "cal-1"),
+                    calendar = CalendarKey(TEST_LOCAL_ACCOUNT_ID, "acc-1", "cal-1"),
                     title = "Planning",
                     start = LocalDateTime.parse("2026-07-23T10:00:00"),
                     attendees = listOf(CalendarAttendeeDraft(email = "guest@example.com")),
@@ -331,7 +286,7 @@ class DefaultCalendarRepositoryTest {
         val result =
             repository.createEvent(
                 CalendarEventDraft(
-                    calendar = CalendarKey("acc-1", "cal-1"),
+                    calendar = CalendarKey(TEST_LOCAL_ACCOUNT_ID, "acc-1", "cal-1"),
                     title = "File report",
                     start = LocalDateTime.parse("2026-07-23T10:00:00"),
                     type = CalendarItemType.TASK,
@@ -546,7 +501,7 @@ class DefaultCalendarRepositoryTest {
         val result =
             repository.importIcs(
                 bytes = bytes,
-                calendar = CalendarKey("acc-1", "cal-1"),
+                calendar = CalendarKey(TEST_LOCAL_ACCOUNT_ID, "acc-1", "cal-1"),
             )
 
         assertEquals(AppResult.Success(2), result)
@@ -580,7 +535,7 @@ class DefaultCalendarRepositoryTest {
         val result =
             repository.importIcs(
                 bytes = "BEGIN:VCALENDAR\r\nEND:VCALENDAR".toByteArray(),
-                calendar = CalendarKey("acc-1", "cal-1"),
+                calendar = CalendarKey(TEST_LOCAL_ACCOUNT_ID, "acc-1", "cal-1"),
             )
 
         assertEquals(AppResult.Success(1), result)

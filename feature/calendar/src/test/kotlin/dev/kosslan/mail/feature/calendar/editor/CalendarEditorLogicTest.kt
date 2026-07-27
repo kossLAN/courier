@@ -36,7 +36,7 @@ class CalendarEditorLogicTest {
         val result =
             newCalendarEditor(
                 type = CalendarItemType.EVENT,
-                calendar = CalendarKey("acc-1", "cal-1"),
+                calendar = CalendarKey("local-account", "acc-1", "cal-1"),
                 date = LocalDateTime.parse("2026-04-30T09:00:00").toLocalDate(),
             ).copy(
                 title = "Tax deadline",
@@ -102,7 +102,7 @@ class CalendarEditorLogicTest {
         val editor =
             newCalendarEditor(
                 type = CalendarItemType.EVENT,
-                calendar = CalendarKey("acc-1", "cal-1"),
+                calendar = CalendarKey("local-account", "acc-1", "cal-1"),
                 date = LocalDateTime.parse("2026-07-23T09:00:00").toLocalDate(),
                 time = LocalTime.of(23, 30),
             ).copy(durationMinutes = "60")
@@ -115,7 +115,7 @@ class CalendarEditorLogicTest {
         val result =
             newCalendarEditor(
                 type = CalendarItemType.EVENT,
-                calendar = CalendarKey("acc-1", "cal-1"),
+                calendar = CalendarKey("local-account", "acc-1", "cal-1"),
                 date = LocalDateTime.parse("2026-04-30T09:00:00").toLocalDate(),
             ).copy(
                 title = "Invalid",
@@ -132,16 +132,16 @@ class CalendarEditorLogicTest {
 
 private fun timedEditor(durationMinutes: String): CalendarEditorUiState = newCalendarEditor(
     type = CalendarItemType.EVENT,
-    calendar = CalendarKey("acc-1", "cal-1"),
+    calendar = CalendarKey("local-account", "acc-1", "cal-1"),
     date = LocalDateTime.parse("2026-07-23T09:00:00").toLocalDate(),
     time = LocalTime.of(9, 0),
 ).copy(durationMinutes = durationMinutes)
 
 private fun meeting(): CalendarEvent = CalendarEvent(
-    key = CalendarEventKey("acc-1", "event-1"),
+    key = CalendarEventKey("local-account", "acc-1", "event-1"),
     serverId = "event-1",
     uid = "uid-1",
-    calendarKeys = setOf(CalendarKey("acc-1", "cal-1")),
+    calendarKeys = setOf(CalendarKey("local-account", "acc-1", "cal-1")),
     title = "Meeting",
     localStart = LocalDateTime.parse("2026-07-23T10:00:00"),
     startInstant = Instant.parse("2026-07-23T14:00:00Z"),

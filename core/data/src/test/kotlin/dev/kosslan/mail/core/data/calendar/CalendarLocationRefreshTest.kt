@@ -23,7 +23,7 @@ class CalendarLocationRefreshTest {
             """.trimIndent(),
         )
 
-        val domain = stored.toLibEvent().toDomain(stored, ZoneId.of("UTC"))
+        val domain = stored.toLibEvent().toDomain(stored, TEST_LOCAL_ACCOUNT_ID, ZoneId.of("UTC"))
 
         assertEquals("Studio 4", domain.location)
     }
@@ -40,7 +40,7 @@ class CalendarLocationRefreshTest {
             """.trimIndent(),
         )
 
-        val domain = stored.toLibEvent().toDomain(stored, ZoneId.of("UTC"))
+        val domain = stored.toLibEvent().toDomain(stored, TEST_LOCAL_ACCOUNT_ID, ZoneId.of("UTC"))
 
         assertEquals("Studio 4", domain.location)
     }
@@ -56,7 +56,7 @@ class CalendarLocationRefreshTest {
             """.trimIndent(),
         )
 
-        val domain = stored.toLibEvent().toDomain(stored, ZoneId.of("UTC"))
+        val domain = stored.toLibEvent().toDomain(stored, TEST_LOCAL_ACCOUNT_ID, ZoneId.of("UTC"))
 
         assertEquals("Lobby", domain.location)
     }

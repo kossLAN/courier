@@ -85,9 +85,8 @@ internal fun CalendarListSheetContent(state: CalendarUiState, onAction: (Calenda
 }
 
 private fun calendarSections(calendars: List<Calendar>): List<Pair<Int, List<Calendar>>> = listOf(
-    R.string.calendar_my_calendars to calendars.filter { !it.isShared && !it.isBirthday },
+    R.string.calendar_my_calendars to calendars.filter { !it.isShared },
     R.string.calendar_shared_section to calendars.filter { it.isShared },
-    R.string.calendar_other_section to calendars.filter { it.isBirthday },
 ).filter { it.second.isNotEmpty() }
 
 @Composable
@@ -105,15 +104,7 @@ private fun CalendarVisibilityRow(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         ListItem(
-            headlineContent = {
-                Text(
-                    if (calendar.isBirthday) {
-                        stringResource(R.string.calendar_birthdays)
-                    } else {
-                        calendar.name
-                    },
-                )
-            },
+            headlineContent = { Text(calendar.name) },
             supportingContent =
                 if (calendar.isShared) {
                     { Text(stringResource(R.string.calendar_shared)) }

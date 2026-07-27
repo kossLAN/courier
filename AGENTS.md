@@ -9,7 +9,7 @@ change the rule in a dedicated PR, not silently.
 Native Android (Kotlin/Jetpack Compose) JMAP client for Stalwart servers:
 mail, calendar, contacts, files, and Sieve filters. Multi-account (max 5),
 offline-first with an optimistic outbox, FCM push via a relay, sideloaded with
-a self-updater from GitHub Releases. Package id `dev.kosslan.mail`. License AGPL-3.0-only. 
+a self-updater from GitHub Releases. Package id `dev.kosslan.mail`. License AGPL-3.0-only.
 
 ## Commands
 

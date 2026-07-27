@@ -201,7 +201,7 @@ class CalendarWriteMappersTest {
 }
 
 private fun draft(): CalendarEventDraft = CalendarEventDraft(
-    calendar = CalendarKey("acc-1", "cal-1"),
+    calendar = CalendarKey(TEST_LOCAL_ACCOUNT_ID, "acc-1", "cal-1"),
     title = "Planning",
     start = LocalDateTime.parse("2026-07-23T10:00:00"),
 )

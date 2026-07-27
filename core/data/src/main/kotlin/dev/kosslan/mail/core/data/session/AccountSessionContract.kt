@@ -75,6 +75,12 @@ public interface AccountSessionManager {
     /** Returns the active cache-first calendar repository for [accountId]. */
     public fun calendarRepository(accountId: String): CalendarRepository? = null
 
+    /**
+     * Returns every connected account's calendars as one repository, routing
+     * each write back to the account that owns the target calendar or event.
+     */
+    public fun unifiedCalendarRepository(): CalendarRepository? = null
+
     /** Returns the active cache-first contacts repository for [accountId]. */
     public fun contactRepository(accountId: String): ContactRepository? = null
 

@@ -34,15 +34,16 @@ import kotlinx.serialization.json.jsonPrimitive
 
 @Suppress("TooManyFunctions") // Coordinates one cache and its mutation planner.
 internal class DefaultCalendarRepository(
+    private val localAccountId: String,
     private val storage: CalendarStorage,
     private val remote: CalendarRemoteDataSource,
     private val deviceZone: ZoneId = ZoneId.systemDefault(),
     private val userIdentity: CalendarUserIdentity = CalendarUserIdentity(),
     private val newUid: () -> String = { UUID.randomUUID().toString() },
-    private val services: CalendarRepositoryServices = CalendarRepositoryServices(),
+    private val mutationPlanner: RecurrenceMutationPlanner = RecurrenceMutationPlanner(),
 ) : CalendarRepository {
     override fun observeCalendars(): Flow<List<Calendar>> =
-        storage.observeDomainCalendars(remote.primaryAccountId)
+        storage.observeDomainCalendars(localAccountId, remote.primaryAccountId)
 
     override fun observeEvents(
         range: CalendarRange,
@@ -50,10 +51,9 @@ internal class DefaultCalendarRepository(
     ): Flow<List<CalendarEvent>> = storage.observeDomainEvents(
         range = range,
         visibleCalendars = visibleCalendars,
-        primaryAccountId = remote.primaryAccountId,
+        localAccountId = localAccountId,
         deviceZone = deviceZone,
         currentUserEmails = userIdentity.currentUserEmails,
-        birthdayContactSource = services.birthdayContactSource,
     )
 
     // Screen entry, pull-to-refresh, and the session-wide sync pass can all
@@ -86,7 +86,9 @@ internal class DefaultCalendarRepository(
                 )
             val stored = created.toStoredEvent(draft.calendar.accountId)
             storage.upsertEvent(stored)
-            stored.toLibEvent().toDomain(stored, deviceZone, userIdentity.currentUserEmails)
+            stored
+                .toLibEvent()
+                .toDomain(stored, localAccountId, deviceZone, userIdentity.currentUserEmails)
         }
 
     override suspend fun updateEvent(
@@ -102,7 +104,7 @@ internal class DefaultCalendarRepository(
                 includeRecurrence = scope != RecurrenceEditScope.THIS,
             )
         val plan =
-            services.mutationPlanner.planEdit(
+            mutationPlanner.planEdit(
                 master = master,
                 occurrenceStart = event.localStart,
                 changes = changes,
@@ -117,7 +119,7 @@ internal class DefaultCalendarRepository(
         scope: RecurrenceEditScope,
     ): AppResult<Unit> = calendarResult {
         val master = requireMaster(event)
-        val plan = services.mutationPlanner.planDelete(master, event.localStart, scope)
+        val plan = mutationPlanner.planDelete(master, event.localStart, scope)
         execute(plan, master, master.hasParticipants())
     }
 

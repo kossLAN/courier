@@ -12,10 +12,11 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 internal fun previewCalendarState(): CalendarUiState {
-    val personal = CalendarKey("acc-1", "personal")
-    val team = CalendarKey("acc-shared", "team")
+    // Two signed-in accounts, so the preview shows the unified calendar the
+    // screen actually renders rather than a single account's.
+    val personal = CalendarKey("personal-account", "acc-1", "personal")
+    val team = CalendarKey("work-account", "acc-shared", "team")
     return CalendarUiState(
-        accountId = "local-account",
         selectedDate = PREVIEW_DATE,
         // Goldens were recorded with 12-hour labels; keep preview rendering pinned to them.
         display = CalendarDisplayConfig(timeFormat = TimeFormat.TWELVE_HOUR),
@@ -101,7 +102,7 @@ private fun previewEvent(
     val durationSeconds =
         if (allDay) PREVIEW_ALL_DAY_SECONDS else PREVIEW_EVENT_SECONDS
     return CalendarEvent(
-        key = CalendarEventKey(calendar.accountId, id),
+        key = CalendarEventKey(calendar.localAccountId, calendar.accountId, id),
         serverId = id,
         uid = "uid-$id",
         calendarKeys = setOf(calendar),

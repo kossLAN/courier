@@ -54,10 +54,10 @@ class CalendarEventIndexTest {
     private fun event(id: String, start: String, end: String): CalendarEvent {
         val startInstant = Instant.parse(start)
         return CalendarEvent(
-            key = CalendarEventKey("acc-1", id),
+            key = CalendarEventKey("local-account", "acc-1", id),
             serverId = id,
             uid = "uid-$id",
-            calendarKeys = setOf(CalendarKey("acc-1", "personal")),
+            calendarKeys = setOf(CalendarKey("local-account", "acc-1", "personal")),
             title = id,
             localStart = LocalDateTime.ofInstant(startInstant, ZoneOffset.UTC),
             startInstant = startInstant,

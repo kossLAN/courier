@@ -122,7 +122,10 @@ public class PreferenceSettingsViewModel @Inject internal constructor(
         viewModelScope.launch {
             val result =
                 if (mutation is SettingsMutation.General ||
-                    mutation is SettingsMutation.Appearance
+                    mutation is SettingsMutation.Appearance ||
+                    // The calendar spans every account, so a per-account
+                    // replacement would be invisible to it.
+                    mutation is SettingsMutation.Calendar
                 ) {
                     repository.update { settings -> settings.applyGlobal(mutation) }
                 } else if (accountId != null) {
@@ -161,12 +164,13 @@ private fun AppSettings.applyGlobal(mutation: SettingsMutation): AppSettings = w
 
     is SettingsMutation.Appearance -> copy(appearance = mutation.value)
 
+    is SettingsMutation.Calendar -> copy(calendar = mutation.value)
+
     is SettingsMutation.Privacy,
     is SettingsMutation.Composing,
     is SettingsMutation.Reading,
     is SettingsMutation.Swipe,
     is SettingsMutation.Archive,
-    is SettingsMutation.Calendar,
     is SettingsMutation.Notifications,
     is SettingsMutation.Downloads,
     is SettingsMutation.OfflineCache,
@@ -187,8 +191,6 @@ private fun AccountSettingsOverrides.applyAccount(
 
     is SettingsMutation.Archive -> copy(archive = mutation.value)
 
-    is SettingsMutation.Calendar -> copy(calendar = mutation.value)
-
     is SettingsMutation.Notifications -> copy(notifications = mutation.value)
 
     is SettingsMutation.Downloads -> copy(downloads = mutation.value)
@@ -199,5 +201,6 @@ private fun AccountSettingsOverrides.applyAccount(
 
     is SettingsMutation.General,
     is SettingsMutation.Appearance,
+    is SettingsMutation.Calendar,
     -> this
 }

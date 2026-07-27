@@ -44,7 +44,6 @@ internal enum class CalendarError {
 }
 
 internal data class CalendarUiState(
-    val accountId: String? = null,
     val selectedDate: LocalDate = LocalDate.MIN,
     val view: CalendarView = CalendarView.MONTH,
     val display: CalendarDisplayConfig = CalendarDisplayConfig(),
@@ -118,8 +117,6 @@ internal data class CalendarScopeRequest(
 )
 
 internal sealed interface CalendarAction {
-    data class AccountChanged(val accountId: String) : CalendarAction
-
     data class ViewSelected(val view: CalendarView) : CalendarAction
 
     data class SearchChanged(val query: String) : CalendarAction

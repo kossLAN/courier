@@ -20,11 +20,15 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
+/** Signed-in account owning the fixtures below; qualifies every calendar key. */
+internal const val TEST_LOCAL_ACCOUNT_ID: String = "local-account"
+
 /** Fixtures shared by the calendar repository test classes. */
 internal fun repository(
     storage: CalendarStorage,
     remote: CalendarRemoteDataSource,
 ): DefaultCalendarRepository = DefaultCalendarRepository(
+    localAccountId = TEST_LOCAL_ACCOUNT_ID,
     storage = storage,
     remote = remote,
     deviceZone = ZoneId.of("America/New_York"),

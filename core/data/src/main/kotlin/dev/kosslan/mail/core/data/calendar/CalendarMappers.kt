@@ -35,10 +35,10 @@ internal fun CalendarDto.toStored(accountId: String): StoredCalendar = StoredCal
     myRightsJson = myRights?.toString() ?: "{}",
 )
 
-internal fun StoredCalendar.toDomain(primaryAccountId: String): Calendar {
+internal fun StoredCalendar.toDomain(localAccountId: String, primaryAccountId: String): Calendar {
     val rights = Json.parseToJsonElement(myRightsJson).jsonObject
     return Calendar(
-        key = CalendarKey(accountId, id),
+        key = CalendarKey(localAccountId, accountId, id),
         name = name,
         description = description,
         color = color,
@@ -88,6 +88,7 @@ internal fun StoredCalendarEvent.toLibEvent(): dev.kosslan.mail.lib.jscalendar.C
 
 internal fun dev.kosslan.mail.lib.jscalendar.CalendarEvent.toDomain(
     stored: StoredCalendarEvent,
+    localAccountId: String,
     deviceZone: ZoneId,
     currentUserEmails: Set<String> = emptySet(),
 ): CalendarEvent {
@@ -101,11 +102,11 @@ internal fun dev.kosslan.mail.lib.jscalendar.CalendarEvent.toDomain(
             ?: master
     val time = eventTimeRange(this, deviceZone)
     return CalendarEvent(
-        key = CalendarEventKey(stored.accountId, id),
+        key = CalendarEventKey(localAccountId, stored.accountId, id),
         serverId = originalId ?: stored.id,
         uid = uid,
         calendarKeys = calendarIds.keys.mapTo(mutableSetOf()) {
-            CalendarKey(stored.accountId, it)
+            CalendarKey(localAccountId, stored.accountId, it)
         },
         title = title,
         description = raw.string("description"),

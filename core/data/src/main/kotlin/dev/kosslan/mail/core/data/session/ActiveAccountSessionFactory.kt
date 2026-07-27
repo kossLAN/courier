@@ -80,6 +80,7 @@ internal class ActiveAccountSessionFactory(private val runtime: SessionRuntimeDe
         compose = resources.client.createComposeRepositories(account.id, store),
         calendar =
             createCalendarRepository(
+                localAccountId = account.id,
                 organizerEmail = account.email,
                 store = store,
                 resources = resources,

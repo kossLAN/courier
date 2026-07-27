@@ -5,7 +5,6 @@
     <string name="calendar_all_day">Celý den</string>
     <string name="calendar_attendees_help" tools:ignore="Typos">Separate multiple addresses with commas.</string>
     <string name="calendar_back_to_month">Zpět na měsíc</string>
-    <string name="calendar_birthdays">Narozeniny</string>
     <string name="calendar_calendars">Kalendáře</string>
     <string name="calendar_cancel">Zrušit</string>
     <string name="calendar_clear_search">Vymazat hledání</string>
@@ -49,7 +48,6 @@
     <string name="calendar_nth_third" tools:ignore="Typos">Third</string>
     <string name="calendar_open_calendars" tools:ignore="Typos">Show calendars</string>
     <string name="calendar_open_year_view" tools:ignore="Typos">Show year overview</string>
-    <string name="calendar_other_section" tools:ignore="Typos">Other</string>
     <plurals name="calendar_overflow_events" tools:ignore="Typos">
         <item quantity="one">+%1$d more</item>
         <item quantity="few">+%1$d more</item>

@@ -3,6 +3,7 @@ package dev.kosslan.mail.feature.calendar
 import dev.kosslan.mail.core.common.AppError
 import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.data.calendar.CalendarRepository
+import dev.kosslan.mail.core.model.Calendar
 import dev.kosslan.mail.core.model.CalendarEvent
 import dev.kosslan.mail.core.model.CalendarEventDraft
 import dev.kosslan.mail.core.model.RecurrenceEditScope
@@ -118,7 +119,7 @@ internal class CalendarMutationCoordinator(
     }
 
     private fun openNew(action: CalendarAction.CreateRequested) {
-        val calendar = state.value.calendars.firstOrNull { it.mayWrite }
+        val calendar = state.value.defaultWritableCalendar()
         if (calendar == null) {
             state.update { it.copy(error = CalendarError.UNSUPPORTED) }
             return
@@ -243,7 +244,7 @@ internal class CalendarMutationCoordinator(
     }
 
     private fun requestImport() {
-        val calendar = state.value.calendars.firstOrNull { it.mayWrite }
+        val calendar = state.value.defaultWritableCalendar()
         if (calendar == null) {
             state.update { it.copy(error = CalendarError.UNSUPPORTED) }
         } else {
@@ -270,6 +271,14 @@ internal class CalendarMutationCoordinator(
         }
     }
 }
+
+/**
+ * Where a new item lands when the reader has not picked a calendar. Several
+ * accounts contribute writable calendars, so an account's own default beats
+ * whichever calendar merged first.
+ */
+private fun CalendarUiState.defaultWritableCalendar(): Calendar? =
+    calendars.firstOrNull { it.mayWrite && it.isDefault } ?: calendars.firstOrNull { it.mayWrite }
 
 private fun unavailable(): AppResult.Failure =
     AppResult.Failure(AppError.Storage("Calendar unavailable"))

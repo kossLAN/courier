@@ -28,12 +28,7 @@ internal fun NavGraphBuilder.mailGraph(
             onAccountSelect,
             onNotificationConsume,
         )
-        unifiedInboxDestination(
-            navController,
-            appState,
-            accountId,
-            onAccountSelect,
-        )
+        unifiedInboxDestination(navController, appState, onAccountSelect)
     }
 }
 
@@ -72,13 +67,11 @@ private fun NavGraphBuilder.mailDestination(
 private fun NavGraphBuilder.unifiedInboxDestination(
     navController: NavHostController,
     appState: AppUiState,
-    accountId: String,
     onAccountSelect: (String) -> Unit,
 ) {
     composable<UnifiedInboxDestination> { entry ->
         UnifiedInboxRoute(
             accounts = appState.accounts,
-            activeAccountId = accountId,
             onEmailSelect = { attributed ->
                 onAccountSelect(attributed.accountId)
                 // Push on top of the unified entry so back returns to it.

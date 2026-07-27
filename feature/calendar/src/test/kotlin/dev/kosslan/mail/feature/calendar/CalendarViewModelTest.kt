@@ -44,7 +44,57 @@ class CalendarViewModelTest {
     }
 
     @Test
-    fun `account change observes cached month and initializes visible calendars`() =
+    fun `calendars from every signed-in account start visible together`() = runTest(dispatcher) {
+        val repository = FakeCalendarRepository()
+        repository.calendars.value =
+            listOf(
+                Calendar(CalendarKey("personal-account", "acc-1", "default"), "Personal"),
+                Calendar(CalendarKey("work-account", "acc-1", "default"), "Work"),
+            )
+        val viewModel =
+            CalendarViewModel(
+                FakeCalendarSessionManager(repository),
+                FakeSettingsRepository(),
+                Clock { NOW },
+            )
+        advanceUntilIdle()
+
+        // Same JMAP account id on two different servers must stay distinct.
+        assertEquals(
+            setOf(
+                CalendarKey("personal-account", "acc-1", "default"),
+                CalendarKey("work-account", "acc-1", "default"),
+            ),
+            viewModel.state.value.visibleCalendars,
+        )
+    }
+
+    @Test
+    fun `an account connecting later appears without discarding hidden choices`() =
+        runTest(dispatcher) {
+            val repository = FakeCalendarRepository()
+            val personal = CalendarKey("personal-account", "acc-1", "default")
+            repository.calendars.value = listOf(Calendar(personal, "Personal"))
+            val viewModel =
+                CalendarViewModel(
+                    FakeCalendarSessionManager(repository),
+                    FakeSettingsRepository(),
+                    Clock { NOW },
+                )
+            advanceUntilIdle()
+            viewModel.onAction(CalendarAction.CalendarVisibilityChanged(personal, visible = false))
+            advanceUntilIdle()
+
+            val work = CalendarKey("work-account", "acc-1", "default")
+            repository.calendars.value =
+                listOf(Calendar(personal, "Personal"), Calendar(work, "Work"))
+            advanceUntilIdle()
+
+            assertEquals(setOf(work), viewModel.state.value.visibleCalendars)
+        }
+
+    @Test
+    fun `observation covers the cached month and initializes visible calendars`() =
         runTest(dispatcher) {
             val repository = FakeCalendarRepository()
             val manager = FakeCalendarSessionManager(repository)
@@ -52,23 +102,22 @@ class CalendarViewModelTest {
             repository.calendars.value =
                 listOf(
                     Calendar(
-                        key = CalendarKey("acc-1", "personal"),
+                        key = CalendarKey("local-account", "acc-1", "personal"),
                         name = "Personal",
                         isVisible = true,
                     ),
                     Calendar(
-                        key = CalendarKey("acc-1", "hidden"),
+                        key = CalendarKey("local-account", "acc-1", "hidden"),
                         name = "Hidden",
                         isVisible = false,
                     ),
                 )
 
-            viewModel.onAction(CalendarAction.AccountChanged("local-account"))
             advanceUntilIdle()
 
             assertEquals(LocalDate.of(2026, 7, 23), viewModel.state.value.selectedDate)
             assertEquals(
-                setOf(CalendarKey("acc-1", "personal")),
+                setOf(CalendarKey("local-account", "acc-1", "personal")),
                 viewModel.state.value.visibleCalendars,
             )
             // Observation carries one month of margin beyond the rendered
@@ -85,8 +134,8 @@ class CalendarViewModelTest {
         val repository = FakeCalendarRepository()
         repository.calendars.value =
             listOf(
-                Calendar(CalendarKey("acc-1", "default"), "Personal"),
-                Calendar(CalendarKey("acc-shared", "default"), "Team"),
+                Calendar(CalendarKey("local-account", "acc-1", "default"), "Personal"),
+                Calendar(CalendarKey("local-account", "acc-shared", "default"), "Team"),
             )
         val viewModel =
             CalendarViewModel(
@@ -94,33 +143,43 @@ class CalendarViewModelTest {
                 FakeSettingsRepository(),
                 Clock { NOW },
             )
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         advanceUntilIdle()
 
         viewModel.onAction(
             CalendarAction.CalendarVisibilityChanged(
-                CalendarKey("acc-1", "default"),
+                CalendarKey("local-account", "acc-1", "default"),
                 visible = false,
             ),
         )
         advanceUntilIdle()
 
-        assertFalse(CalendarKey("acc-1", "default") in viewModel.state.value.visibleCalendars)
-        assertTrue(CalendarKey("acc-shared", "default") in viewModel.state.value.visibleCalendars)
+        assertFalse(
+            CalendarKey("local-account", "acc-1", "default") in
+                viewModel.state.value.visibleCalendars,
+        )
+        assertTrue(
+            CalendarKey("local-account", "acc-shared", "default") in
+                viewModel.state.value.visibleCalendars,
+        )
     }
 
     @Test
     fun `date activation returns from the year overview to the month grid`() = runTest(dispatcher) {
         val repository = FakeCalendarRepository()
         repository.calendars.value =
-            listOf(Calendar(CalendarKey("acc-1", "personal"), "Personal", isVisible = true))
+            listOf(
+                Calendar(
+                    CalendarKey("local-account", "acc-1", "personal"),
+                    "Personal",
+                    isVisible = true,
+                ),
+            )
         val viewModel =
             CalendarViewModel(
                 FakeCalendarSessionManager(repository),
                 FakeSettingsRepository(),
                 Clock { NOW },
             )
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         viewModel.onAction(CalendarAction.ViewSelected(CalendarView.YEAR))
         advanceUntilIdle()
 
@@ -140,14 +199,19 @@ class CalendarViewModelTest {
     fun `view toggles never restart the event observation`() = runTest(dispatcher) {
         val repository = FakeCalendarRepository()
         repository.calendars.value =
-            listOf(Calendar(CalendarKey("acc-1", "personal"), "Personal", isVisible = true))
+            listOf(
+                Calendar(
+                    CalendarKey("local-account", "acc-1", "personal"),
+                    "Personal",
+                    isVisible = true,
+                ),
+            )
         val viewModel =
             CalendarViewModel(
                 FakeCalendarSessionManager(repository),
                 FakeSettingsRepository(),
                 Clock { NOW },
             )
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         advanceUntilIdle()
         val restarts = repository.observeEventsCalls
 
@@ -162,14 +226,19 @@ class CalendarViewModelTest {
     fun `adjacent month swipes stay inside the observed window`() = runTest(dispatcher) {
         val repository = FakeCalendarRepository()
         repository.calendars.value =
-            listOf(Calendar(CalendarKey("acc-1", "personal"), "Personal", isVisible = true))
+            listOf(
+                Calendar(
+                    CalendarKey("local-account", "acc-1", "personal"),
+                    "Personal",
+                    isVisible = true,
+                ),
+            )
         val viewModel =
             CalendarViewModel(
                 FakeCalendarSessionManager(repository),
                 FakeSettingsRepository(),
                 Clock { NOW },
             )
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         advanceUntilIdle()
         val restarts = repository.observeEventsCalls
 
@@ -196,7 +265,13 @@ class CalendarViewModelTest {
         runTest(dispatcher) {
             val repository = FakeCalendarRepository()
             repository.calendars.value =
-                listOf(Calendar(CalendarKey("acc-1", "personal"), "Personal", isVisible = true))
+                listOf(
+                    Calendar(
+                        CalendarKey("local-account", "acc-1", "personal"),
+                        "Personal",
+                        isVisible = true,
+                    ),
+                )
             repository.events.value =
                 listOf(
                     testEvent("meeting", CalendarItemType.EVENT),
@@ -208,7 +283,6 @@ class CalendarViewModelTest {
                     FakeSettingsRepository(),
                     Clock { NOW },
                 )
-            viewModel.onAction(CalendarAction.AccountChanged("local-account"))
             advanceUntilIdle()
             val restarts = repository.observeEventsCalls
 
@@ -228,7 +302,13 @@ class CalendarViewModelTest {
     fun `tasks are hidden when the calendar setting disables them`() = runTest(dispatcher) {
         val repository = FakeCalendarRepository()
         repository.calendars.value =
-            listOf(Calendar(CalendarKey("acc-1", "personal"), "Personal", isVisible = true))
+            listOf(
+                Calendar(
+                    CalendarKey("local-account", "acc-1", "personal"),
+                    "Personal",
+                    isVisible = true,
+                ),
+            )
         repository.events.value =
             listOf(
                 testEvent("meeting", CalendarItemType.EVENT),
@@ -240,7 +320,6 @@ class CalendarViewModelTest {
             )
         val viewModel =
             CalendarViewModel(FakeCalendarSessionManager(repository), settings, Clock { NOW })
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         advanceUntilIdle()
 
         assertEquals(listOf("meeting"), viewModel.state.value.events.map { it.serverId })
@@ -251,7 +330,11 @@ class CalendarViewModelTest {
         val repository = FakeCalendarRepository()
         repository.calendars.value =
             listOf(
-                Calendar(CalendarKey("acc-1", "personal"), "Personal", mayWrite = true),
+                Calendar(
+                    CalendarKey("local-account", "acc-1", "personal"),
+                    "Personal",
+                    mayWrite = true,
+                ),
             )
         val viewModel =
             CalendarViewModel(
@@ -259,7 +342,6 @@ class CalendarViewModelTest {
                 FakeSettingsRepository(),
                 Clock { NOW },
             )
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         advanceUntilIdle()
 
         viewModel.onAction(
@@ -290,14 +372,19 @@ class CalendarViewModelTest {
     fun `saturday first day shifts the observed month window`() = runTest(dispatcher) {
         val repository = FakeCalendarRepository()
         repository.calendars.value =
-            listOf(Calendar(CalendarKey("acc-1", "personal"), "Personal", isVisible = true))
+            listOf(
+                Calendar(
+                    CalendarKey("local-account", "acc-1", "personal"),
+                    "Personal",
+                    isVisible = true,
+                ),
+            )
         val settings =
             FakeSettingsRepository(
                 AppSettings(calendar = CalendarSettings(firstDayOfWeek = 6)),
             )
         val viewModel =
             CalendarViewModel(FakeCalendarSessionManager(repository), settings, Clock { NOW })
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         advanceUntilIdle()
 
         assertEquals(DayOfWeek.SATURDAY, viewModel.state.value.display.firstDayOfWeek)
@@ -313,11 +400,16 @@ class CalendarViewModelTest {
         runTest(dispatcher) {
             val repository = FakeCalendarRepository()
             repository.calendars.value =
-                listOf(Calendar(CalendarKey("acc-1", "personal"), "Personal", isVisible = true))
+                listOf(
+                    Calendar(
+                        CalendarKey("local-account", "acc-1", "personal"),
+                        "Personal",
+                        isVisible = true,
+                    ),
+                )
             val settings = FakeSettingsRepository()
             val viewModel =
                 CalendarViewModel(FakeCalendarSessionManager(repository), settings, Clock { NOW })
-            viewModel.onAction(CalendarAction.AccountChanged("local-account"))
             advanceUntilIdle()
             val restarts = repository.observeEventsCalls
 
@@ -349,7 +441,6 @@ class CalendarViewModelTest {
             )
         val viewModel =
             CalendarViewModel(FakeCalendarSessionManager(repository), settings, Clock { NOW })
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         advanceUntilIdle()
 
         assertEquals(TimeFormat.TWELVE_HOUR, viewModel.state.value.display.timeFormat)
@@ -367,7 +458,6 @@ class CalendarViewModelTest {
                 FakeSettingsRepository(),
                 Clock { NOW },
             )
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         viewModel.onAction(CalendarAction.Refresh)
         advanceUntilIdle()
 
@@ -379,10 +469,10 @@ class CalendarViewModelTest {
         val localStart = LocalDateTime.parse("2026-07-23T09:00:00")
         val start = localStart.atZone(ZONE).toInstant()
         return CalendarEvent(
-            key = CalendarEventKey("acc-1", id),
+            key = CalendarEventKey("local-account", "acc-1", id),
             serverId = id,
             uid = "uid-$id",
-            calendarKeys = setOf(CalendarKey("acc-1", "personal")),
+            calendarKeys = setOf(CalendarKey("local-account", "acc-1", "personal")),
             title = id,
             localStart = localStart,
             startInstant = start,

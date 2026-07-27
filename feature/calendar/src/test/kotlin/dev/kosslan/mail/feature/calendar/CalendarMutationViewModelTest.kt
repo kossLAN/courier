@@ -104,7 +104,7 @@ class CalendarMutationViewModelTest {
                             ),
                         ),
                 )
-            val calendar = CalendarKey("acc-shared", "team")
+            val calendar = CalendarKey("local-account", "acc-shared", "team")
             val bytes = "BEGIN:VCALENDAR\r\nEND:VCALENDAR".toByteArray()
 
             viewModel.onAction(
@@ -127,7 +127,7 @@ class CalendarMutationViewModelTest {
         repository.calendars.value =
             listOf(
                 Calendar(
-                    key = CalendarKey("acc-1", "personal"),
+                    key = CalendarKey("local-account", "acc-1", "personal"),
                     name = "Personal",
                     mayWrite = true,
                 ),
@@ -138,7 +138,6 @@ class CalendarMutationViewModelTest {
                 FakeSettingsRepository(),
                 Clock { NOW },
             )
-        viewModel.onAction(CalendarAction.AccountChanged("local-account"))
         runCurrent()
         return viewModel
     }

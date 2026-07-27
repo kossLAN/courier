@@ -90,8 +90,10 @@ class PreferenceSettingsViewModelTest {
             assertTrue(repository.global.value.reading.showPreview)
         }
 
+    // The calendar spans every account, so a per-account replacement would be
+    // written where nothing ever reads it back.
     @Test
-    fun `calendar changes are account scoped`() = runTest(dispatcher) {
+    fun `calendar changes are global even while an account is selected`() = runTest(dispatcher) {
         val repository = FakeSettingsRepository()
         val viewModel = PreferenceSettingsViewModel(repository)
         viewModel.onAction(PreferenceSettingsAction.AccountChanged("work"))
@@ -106,10 +108,10 @@ class PreferenceSettingsViewModelTest {
         )
         advanceUntilIdle()
 
-        val effective = repository.global.value.effectiveFor("work").calendar
-        assertEquals(7, effective.firstDayOfWeek)
-        assertEquals(TimeFormat.TWELVE_HOUR, effective.timeFormat)
-        assertEquals(1, repository.global.value.calendar.firstDayOfWeek)
+        val global = repository.global.value
+        assertEquals(7, global.calendar.firstDayOfWeek)
+        assertEquals(TimeFormat.TWELVE_HOUR, global.calendar.timeFormat)
+        assertEquals(7, global.effectiveFor("work").calendar.firstDayOfWeek)
     }
 
     @Test

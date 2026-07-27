@@ -5,7 +5,6 @@
     <string name="calendar_all_day" tools:ignore="Typos">All day</string>
     <string name="calendar_attendees_help" tools:ignore="Typos">Separate multiple addresses with commas.</string>
     <string name="calendar_back_to_month">Назад до місяця</string>
-    <string name="calendar_birthdays">Дні народження</string>
     <string name="calendar_calendars">Календарі</string>
     <string name="calendar_cancel">Скасувати</string>
     <string name="calendar_clear_search">Очистити пошук</string>
@@ -49,7 +48,6 @@
     <string name="calendar_nth_third" tools:ignore="Typos">Third</string>
     <string name="calendar_open_calendars" tools:ignore="Typos">Show calendars</string>
     <string name="calendar_open_year_view" tools:ignore="Typos">Show year overview</string>
-    <string name="calendar_other_section">інше</string>
     <plurals name="calendar_overflow_events" tools:ignore="Typos">
         <item quantity="one">+%1$d more</item>
         <item quantity="few">+%1$d more</item>

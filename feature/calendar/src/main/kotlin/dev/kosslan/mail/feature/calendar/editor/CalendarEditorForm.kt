@@ -188,8 +188,19 @@ private fun EditorCalendarChoice(
             stringResource(R.string.calendar_calendars),
             style = MaterialTheme.typography.labelLarge,
         )
+        // A new item can land on any account's calendar, but an existing one
+        // cannot move between accounts — CalendarEvent/set has no such
+        // operation — so editing offers only its own account's calendars.
+        val choices =
+            calendars.filter { calendar ->
+                calendar.mayWrite &&
+                    (
+                        editor.original == null ||
+                            calendar.key.localAccountId == editor.calendar.localAccountId
+                        )
+            }
         LazyRow {
-            items(calendars.filter(Calendar::mayWrite), key = { it.key.toString() }) { calendar ->
+            items(choices, key = { it.key.toString() }) { calendar ->
                 FilterChip(
                     selected = calendar.key == editor.calendar,
                     onClick = { onAction(CalendarAction.EditorCalendarChanged(calendar.key)) },

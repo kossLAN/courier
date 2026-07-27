@@ -25,14 +25,10 @@ internal fun PreviewMailboxNavigation() {
     val state = previewInboxState()
     val accounts = previewAccounts()
     MailboxNavigationScreen(
-        state = state,
         accounts = accounts,
         accountMailboxes = accounts.associate { it.id to state.mailboxes },
-        activeAccountId = state.accountId,
-        unifiedSelected = false,
         onBack = {},
-        onMailboxSelect = {},
-        onAccountMailboxSelect = { _, _ -> },
+        onMailboxSelect = { _, _ -> },
         navigation = MailNavigationActions(),
     )
 }

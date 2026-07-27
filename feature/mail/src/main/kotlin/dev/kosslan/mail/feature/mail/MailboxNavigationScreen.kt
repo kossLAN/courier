@@ -24,16 +24,17 @@ import dev.kosslan.mail.core.model.flattenVisibleMailboxes
 import dev.kosslan.mail.core.ui.R as CoreUiR
 import dev.kosslan.mail.core.ui.materialGroupShape
 
+/**
+ * Every account's mailboxes and the unified inbox, listed as plain
+ * destinations. The list deliberately carries no selection: it is a directory
+ * the reader leaves by picking where to go, not a picture of where they are.
+ */
 @Composable
 internal fun MailboxNavigationScreen(
-    state: MailUiState?,
     accounts: List<AccountSummary>,
     accountMailboxes: Map<String, List<Mailbox>>,
-    activeAccountId: String?,
-    unifiedSelected: Boolean,
     onBack: () -> Unit,
-    onMailboxSelect: (String) -> Unit,
-    onAccountMailboxSelect: (String, String) -> Unit,
+    onMailboxSelect: (String, String) -> Unit,
     navigation: MailNavigationActions,
     modifier: Modifier = Modifier,
 ) {
@@ -53,17 +54,9 @@ internal fun MailboxNavigationScreen(
         // Flatten every account's tree once per data change, not on every
         // recomposition of the list content.
         val flattened =
-            remember(accounts, accountMailboxes, state?.mailboxes, activeAccountId) {
+            remember(accounts, accountMailboxes) {
                 accounts.associate { account ->
-                    account.id to
-                        flattenedMailboxes(
-                            accountMailboxes[account.id]
-                                ?: if (account.id == activeAccountId) {
-                                    state?.mailboxes.orEmpty()
-                                } else {
-                                    emptyList()
-                                },
-                        )
+                    account.id to flattenedMailboxes(accountMailboxes[account.id].orEmpty())
                 }
             }
         LazyColumn(
@@ -71,26 +64,13 @@ internal fun MailboxNavigationScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item(key = "unified") {
-                UnifiedInboxItem(
-                    selected = unifiedSelected,
-                    onClick = navigation.onOpenUnifiedInbox,
-                )
+                UnifiedInboxItem(onClick = navigation.onOpenUnifiedInbox)
             }
             accounts.forEach { account ->
                 accountSection(
                     account = account,
                     nodes = flattened[account.id].orEmpty(),
-                    selectedMailboxId =
-                        state?.selectedMailboxId.takeIf {
-                            !unifiedSelected && account.id == activeAccountId
-                        },
-                    onSelect = { mailboxId ->
-                        if (account.id == activeAccountId) {
-                            onMailboxSelect(mailboxId)
-                        } else {
-                            onAccountMailboxSelect(account.id, mailboxId)
-                        }
-                    },
+                    onSelect = { mailboxId -> onMailboxSelect(account.id, mailboxId) },
                 )
             }
             item(key = "apps") { AppNavigation(navigation) }
@@ -102,7 +82,6 @@ internal fun MailboxNavigationScreen(
 private fun LazyListScope.accountSection(
     account: AccountSummary,
     nodes: List<MailboxNode>,
-    selectedMailboxId: String?,
     onSelect: (String) -> Unit,
 ) {
     item(key = "account-${account.id}") {
@@ -125,7 +104,6 @@ private fun LazyListScope.accountSection(
             val bottomPadding = if (index == nodes.lastIndex) 0.dp else 2.dp
             MailboxNavigationItem(
                 node = node,
-                selected = node.mailbox.id == selectedMailboxId,
                 onClick = { onSelect(node.mailbox.id) },
                 modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = bottomPadding),
                 shape = materialGroupShape(index, nodes.size),
@@ -169,7 +147,6 @@ private fun AppNavigation(navigation: MailNavigationActions) {
 @Composable
 private fun MailboxNavigationItem(
     node: MailboxNode,
-    selected: Boolean,
     onClick: () -> Unit,
     shape: Shape,
     modifier: Modifier = Modifier,
@@ -177,7 +154,6 @@ private fun MailboxNavigationItem(
     MailboxNavigationRow(
         label = node.mailbox.name,
         badge = node.mailbox.unreadEmails.takeIf { it > 0 }?.toString(),
-        selected = selected,
         indent = node.depth * MAILBOX_INDENT_DP,
         icon = node.mailbox.role.mailboxIcon(),
         onClick = onClick,

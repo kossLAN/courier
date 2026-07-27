@@ -6,13 +6,11 @@
     <string name="calendar_more_actions">More actions</string>
     <string name="calendar_my_calendars">My calendars</string>
     <string name="calendar_shared_section">Shared</string>
-    <string name="calendar_other_section">Other</string>
     <string name="calendar_clear_search">Clear search</string>
     <string name="calendar_search_hint">Search events</string>
     <string name="calendar_refresh">Refresh</string>
     <string name="calendar_today">Today</string>
     <string name="calendar_calendars">Calendars</string>
-    <string name="calendar_birthdays">Birthdays</string>
     <string name="calendar_all_day">All day</string>
     <string name="calendar_day_empty">Nothing scheduled</string>
     <plurals name="calendar_overflow_events">

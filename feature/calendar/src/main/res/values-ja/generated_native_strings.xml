@@ -5,7 +5,6 @@
     <string name="calendar_all_day" tools:ignore="Typos">All day</string>
     <string name="calendar_attendees_help" tools:ignore="Typos">Separate multiple addresses with commas.</string>
     <string name="calendar_back_to_month">月表示に戻る</string>
-    <string name="calendar_birthdays">誕生日</string>
     <string name="calendar_calendars">マイカレンダー</string>
     <string name="calendar_cancel">キャンセル</string>
     <string name="calendar_clear_search">検索をクリア</string>
@@ -46,7 +45,6 @@
     <string name="calendar_nth_third" tools:ignore="Typos">Third</string>
     <string name="calendar_open_calendars" tools:ignore="Typos">Show calendars</string>
     <string name="calendar_open_year_view" tools:ignore="Typos">Show year overview</string>
-    <string name="calendar_other_section">その他</string>
     <plurals name="calendar_overflow_events" tools:ignore="Typos">
         <item quantity="other">+%1$d more</item>
     </plurals>

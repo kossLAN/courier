@@ -5,7 +5,6 @@
     <string name="calendar_all_day" tools:ignore="Typos">All day</string>
     <string name="calendar_attendees_help" tools:ignore="Typos">Separate multiple addresses with commas.</string>
     <string name="calendar_back_to_month">返回月份</string>
-    <string name="calendar_birthdays">生日</string>
     <string name="calendar_calendars">日历</string>
     <string name="calendar_cancel">取消</string>
     <string name="calendar_clear_search">清除搜索</string>
@@ -46,7 +45,6 @@
     <string name="calendar_nth_third" tools:ignore="Typos">Third</string>
     <string name="calendar_open_calendars" tools:ignore="Typos">Show calendars</string>
     <string name="calendar_open_year_view" tools:ignore="Typos">Show year overview</string>
-    <string name="calendar_other_section">其他</string>
     <plurals name="calendar_overflow_events" tools:ignore="Typos">
         <item quantity="other">+%1$d more</item>
     </plurals>

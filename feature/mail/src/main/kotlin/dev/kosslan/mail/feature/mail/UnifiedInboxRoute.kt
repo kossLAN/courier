@@ -16,7 +16,6 @@ import dev.kosslan.mail.core.model.UnifiedEmailSummary
 @Composable
 public fun UnifiedInboxRoute(
     accounts: List<AccountSummary>,
-    activeAccountId: String?,
     onEmailSelect: (UnifiedEmailSummary) -> Unit,
     onCompose: () -> Unit,
     navigation: MailNavigationActions,
@@ -36,16 +35,10 @@ public fun UnifiedInboxRoute(
     ) { mailboxesVisible ->
         if (mailboxesVisible) {
             MailboxNavigationScreen(
-                state = null,
                 accounts = accounts,
                 accountMailboxes = directory.accountMailboxes,
-                activeAccountId = activeAccountId,
-                unifiedSelected = true,
                 onBack = { showMailboxes = false },
-                onMailboxSelect = { mailboxId ->
-                    activeAccountId?.let { navigation.onOpenAccountMailbox(it, mailboxId) }
-                },
-                onAccountMailboxSelect = navigation.onOpenAccountMailbox,
+                onMailboxSelect = navigation.onOpenAccountMailbox,
                 navigation = navigation,
             )
         } else {

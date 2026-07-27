@@ -1,7 +1,6 @@
 package dev.kosslan.mail.feature.calendar
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,19 +12,12 @@ import dev.kosslan.mail.feature.calendar.editor.CalendarEditorDialog
 import dev.kosslan.mail.feature.calendar.editor.CalendarScopeDialog
 import dev.kosslan.mail.feature.calendar.event.CalendarEventDialog
 
-/** Hosts one account's cache-first Calendar surface. */
+/** Hosts the cache-first Calendar surface spanning every connected account. */
 @Composable
-public fun CalendarRoute(
-    accountId: String,
-    onBack: () -> Unit,
-    viewModel: CalendarViewModel = hiltViewModel(),
-) {
+public fun CalendarRoute(onBack: () -> Unit, viewModel: CalendarViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
     var selectedEvent by remember { mutableStateOf<CalendarEvent?>(null) }
-    LaunchedEffect(accountId) {
-        viewModel.onAction(CalendarAction.AccountChanged(accountId))
-    }
     CalendarPlatformEffects(
         effects = viewModel.effects,
         onOpenEvent = { selectedEvent = it },

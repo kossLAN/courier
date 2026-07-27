@@ -5,6 +5,7 @@ import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.data.auth.AccountCredentials
 import dev.kosslan.mail.core.data.auth.CredentialStore
 import dev.kosslan.mail.core.data.calendar.CalendarRepository
+import dev.kosslan.mail.core.data.calendar.UnifiedCalendarRepository
 import dev.kosslan.mail.core.data.compose.ComposeRepositories
 import dev.kosslan.mail.core.data.contact.ContactRepository
 import dev.kosslan.mail.core.data.files.FileRepository
@@ -45,6 +46,8 @@ internal class DefaultAccountSessionManager(
         MutableStateFlow<Map<String, AccountSessionState>>(emptyMap())
     private val unifiedSources = MutableStateFlow<List<UnifiedInboxSource>>(emptyList())
     private val unifiedInboxAggregator = UnifiedInboxAggregator(unifiedSources)
+    private val calendarSources = MutableStateFlow<Map<String, CalendarRepository>>(emptyMap())
+    private val unifiedCalendars = UnifiedCalendarRepository(calendarSources)
     private val activeSessionFactory = ActiveAccountSessionFactory(runtime)
     private val pushRegistrationManager =
         PushRegistrationManager(
@@ -124,6 +127,8 @@ internal class DefaultAccountSessionManager(
 
     override fun calendarRepository(accountId: String): CalendarRepository? =
         activeSessions[accountId]?.repositories?.calendar
+
+    override fun unifiedCalendarRepository(): CalendarRepository = unifiedCalendars
 
     override fun contactRepository(accountId: String): ContactRepository? =
         activeSessions[accountId]?.repositories?.contacts
@@ -312,5 +317,9 @@ internal class DefaultAccountSessionManager(
                     repository = session.repositories.mail,
                 )
             }
+        calendarSources.value =
+            activeSessions.mapNotNull { (accountId, session) ->
+                session.repositories.calendar?.let { calendar -> accountId to calendar }
+            }.toMap()
     }
 }

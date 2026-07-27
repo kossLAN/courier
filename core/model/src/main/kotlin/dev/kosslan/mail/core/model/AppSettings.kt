@@ -2,7 +2,13 @@ package dev.kosslan.mail.core.model
 
 import kotlinx.serialization.Serializable
 
-/** Optional nested replacements applied to one local account. */
+/**
+ * Optional nested replacements applied to one local account.
+ *
+ * Surfaces that span every account — the unified calendar, and anything
+ * global like language or theme — are deliberately absent: a replacement
+ * nobody can resolve an account for would never be read back.
+ */
 @Serializable
 public data class AccountSettingsOverrides(
     public val general: GeneralSettings? = null,
@@ -13,7 +19,6 @@ public data class AccountSettingsOverrides(
     public val swipe: SwipeSettings? = null,
     public val archive: ArchiveSettings? = null,
     public val contacts: ContactsSettings? = null,
-    public val calendar: CalendarSettings? = null,
     public val files: FilesSettings? = null,
     public val notifications: NotificationSettings? = null,
     public val downloads: DownloadSettings? = null,
@@ -69,7 +74,6 @@ private fun AccountSettingsOverrides.applyTo(base: AppSettings): AppSettings {
 private fun AccountSettingsOverrides.applyProductivityTo(base: AppSettings): AppSettings =
     base.copy(
         contacts = contacts ?: base.contacts,
-        calendar = calendar ?: base.calendar,
         files = files ?: base.files,
         notifications = notifications ?: base.notifications,
         downloads = downloads ?: base.downloads,

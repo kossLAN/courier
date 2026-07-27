@@ -18,7 +18,9 @@ internal fun NavGraphBuilder.appFeatureDestinations(
     accountId: String,
 ) {
     composable<CalendarDestination> {
-        CalendarRoute(accountId = accountId, onBack = navController::popBackStack)
+        // The calendar spans every connected account, so it takes no account
+        // argument; each event carries the calendar it was made on.
+        CalendarRoute(onBack = navController::popBackStack)
     }
     composable<ContactsDestination> {
         ContactsRoute(accountId = accountId, onBack = navController::popBackStack)

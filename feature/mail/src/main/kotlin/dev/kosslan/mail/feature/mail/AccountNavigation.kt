@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.kosslan.mail.core.model.AccountSummary
@@ -33,15 +32,10 @@ import dev.kosslan.mail.core.ui.materialGroupArrangement
 import dev.kosslan.mail.core.ui.materialGroupShape
 
 @Composable
-internal fun UnifiedInboxItem(
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun UnifiedInboxItem(onClick: () -> Unit, modifier: Modifier = Modifier) {
     MailboxSectionGroup(modifier = modifier) {
         MailboxNavigationRow(
             label = stringResource(R.string.mail_unified_inbox),
-            selected = selected,
             icon = R.drawable.ic_mail_inbox,
             onClick = onClick,
         )
@@ -99,7 +93,6 @@ internal fun MailboxNavigationRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badge: String? = null,
-    selected: Boolean = false,
     indent: Int = 0,
     icon: Int? = null,
     shape: Shape = materialGroupShape(index = 0, itemCount = 1),
@@ -108,13 +101,15 @@ internal fun MailboxNavigationRow(
         label = {
             Text(
                 text = label,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelLarge,
             )
         },
-        selected = selected,
+        // Every row is a destination to travel to, so none is ever marked
+        // current: a highlight here would claim a selection the list does
+        // not have.
+        selected = false,
         onClick = onClick,
         modifier =
             modifier
@@ -123,10 +118,6 @@ internal fun MailboxNavigationRow(
         shape = shape,
         colors =
             NavigationDrawerItemDefaults.colors(
-                selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                selectedIconColor = MaterialTheme.colorScheme.primary,
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                selectedBadgeColor = MaterialTheme.colorScheme.primary,
                 unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             ),
         icon = {
