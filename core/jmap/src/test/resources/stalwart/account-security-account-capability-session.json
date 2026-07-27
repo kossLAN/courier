@@ -1,0 +1,26 @@
+{
+  "apiUrl": "http://stalwart:8080/jmap/",
+  "downloadUrl": "http://stalwart:8080/jmap/download/{accountId}/{blobId}/{name}?accept={type}",
+  "uploadUrl": "http://stalwart:8080/jmap/upload/{accountId}/",
+  "eventSourceUrl": "http://stalwart:8080/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}",
+  "primaryAccounts": {
+    "urn:ietf:params:jmap:mail": "account-1",
+    "urn:stalwart:jmap": "account-1"
+  },
+  "accounts": {
+    "account-1": {
+      "name": "user@example.com",
+      "isPersonal": true,
+      "isReadOnly": false,
+      "accountCapabilities": {
+        "urn:ietf:params:jmap:mail": {},
+        "urn:stalwart:jmap": {}
+      }
+    }
+  },
+  "capabilities": {
+    "urn:ietf:params:jmap:core": {},
+    "urn:ietf:params:jmap:mail": {}
+  },
+  "state": "stalwart-v1-session"
+}

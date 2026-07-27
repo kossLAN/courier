@@ -1,0 +1,93 @@
+{
+  "methodResponses": [
+    [
+      "Email/queryChanges",
+      {
+        "accountId": "acc-1",
+        "oldQueryState": "query-1",
+        "newQueryState": "query-2",
+        "total": 2,
+        "removed": ["e0"],
+        "added": [{"id": "e3", "index": 0}],
+        "hasMoreChanges": false
+      },
+      "0"
+    ],
+    [
+      "Email/get",
+      {
+        "accountId": "acc-1",
+        "state": "email-2",
+        "list": [
+          {
+            "id": "e3",
+            "threadId": "t3",
+            "mailboxIds": {"inbox": true},
+            "keywords": {},
+            "size": 300,
+            "receivedAt": "2026-07-23T15:00:00Z",
+            "subject": "Three",
+            "hasAttachment": false
+          }
+        ],
+        "notFound": []
+      },
+      "1"
+    ],
+    [
+      "Email/changes",
+      {
+        "accountId": "acc-1",
+        "oldState": "email-1",
+        "newState": "email-2",
+        "hasMoreChanges": false,
+        "created": ["e3"],
+        "updated": ["e2"],
+        "destroyed": ["e0"]
+      },
+      "2"
+    ],
+    [
+      "Email/get",
+      {
+        "accountId": "acc-1",
+        "state": "email-2",
+        "list": [
+          {
+            "id": "e3",
+            "threadId": "t3",
+            "mailboxIds": {"inbox": true},
+            "keywords": {},
+            "size": 300,
+            "receivedAt": "2026-07-23T15:00:00Z",
+            "subject": "Three",
+            "hasAttachment": false
+          }
+        ],
+        "notFound": []
+      },
+      "3"
+    ],
+    [
+      "Email/get",
+      {
+        "accountId": "acc-1",
+        "state": "email-2",
+        "list": [
+          {
+            "id": "e2",
+            "threadId": "t2",
+            "mailboxIds": {"inbox": true},
+            "keywords": {"$seen": true},
+            "size": 200,
+            "receivedAt": "2026-07-23T14:00:00Z",
+            "subject": "Two updated",
+            "hasAttachment": false
+          }
+        ],
+        "notFound": []
+      },
+      "4"
+    ]
+  ]
+}

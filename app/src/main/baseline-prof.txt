@@ -1,0 +1,17 @@
+# Startup seed profile. Regenerate with :app:generateBaselineProfile on a release device.
+HSPLdev/kosslan/mail/MailApplication**->**(**)**
+Ldev/kosslan/mail/MailApplication**;
+HSPLdev/kosslan/mail/Hilt_MailApplication**->**(**)**
+Ldev/kosslan/mail/Hilt_MailApplication**;
+HSPLdev/kosslan/mail/MainActivity**->**(**)**
+Ldev/kosslan/mail/MainActivity**;
+HSPLdev/kosslan/mail/Hilt_MainActivity**->**(**)**
+Ldev/kosslan/mail/Hilt_MainActivity**;
+HSPLdev/kosslan/mail/AppViewModel**->**(**)**
+Ldev/kosslan/mail/AppViewModel**;
+HSPLdev/kosslan/mail/core/ui/ThemeKt**->**(**)**
+Ldev/kosslan/mail/core/ui/ThemeKt**;
+HSPLdev/kosslan/mail/feature/auth/AuthRouteKt**->**(**)**
+Ldev/kosslan/mail/feature/auth/AuthRouteKt**;
+HSPLdev/kosslan/mail/feature/mail/MailRouteKt**->**(**)**
+Ldev/kosslan/mail/feature/mail/MailRouteKt**;

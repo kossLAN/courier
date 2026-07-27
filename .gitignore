@@ -1,0 +1,19 @@
+.gradle/
+.idea/
+**/build/
+**/__pycache__/
+captures/
+*.pyc
+local.properties
+*.iml
+*.jks
+*.keystore
+
+# Android tooling
+.externalNativeBuild/
+.cxx/
+
+# Local secrets and signing material
+keystore.properties
+secrets.properties
+app/google-services.json

@@ -1,0 +1,7 @@
+sonarsource-svg-style	<svg></p><style><a id="</style><img src=1 onerror=alert(1)>">
+sonarsource-math-table	<math><mtext><table><mglyph><style><math><table id="</table>"><img src onerror=alert(1)>
+dompurify-namespace-confusion	<form><math><mtext></form><form><mglyph><style></math><img src onerror=alert(1)>
+unquoted-javascript-uri	<a href=javascript:alert(1)>Open message</a>
+entity-obscured-javascript-uri	<a href="java&Tabscript:alert(1)">Open message</a>
+svg-data-uri	<img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>">
+srcset-javascript-candidate	<img src="https://images.example/safe.png" srcset="https://images.example/safe.png 1x, javascript:alert(1) 2x">

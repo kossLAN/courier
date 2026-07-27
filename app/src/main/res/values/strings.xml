@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_application_name">Courier</string>
+    <string name="notification_channel_group">Courier accounts</string>
+    <string name="notification_channel_name">Courier for %1$s</string>
+    <string name="notification_channel_description">New email notifications</string>
+    <string name="notification_new_mail">New mail</string>
+    <string name="notification_no_subject">(no subject)</string>
+</resources>

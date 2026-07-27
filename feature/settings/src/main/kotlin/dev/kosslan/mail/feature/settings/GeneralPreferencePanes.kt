@@ -1,0 +1,143 @@
+package dev.kosslan.mail.feature.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import dev.kosslan.mail.core.model.AppSettings
+import dev.kosslan.mail.core.model.ThemeMode
+
+@Composable
+internal fun GeneralSettingsPane(
+    settings: AppSettings,
+    onBack: () -> Unit,
+    onApply: (SettingsMutation) -> Unit,
+    hasError: Boolean = false,
+    onDismissError: () -> Unit = {},
+    onLanguageChange: (String?) -> Unit = {},
+) {
+    val current = settings.general
+    PreferencePaneScaffold(
+        titleResource = R.string.settings_general,
+        onBack = onBack,
+        hasError = hasError,
+        onDismissError = onDismissError,
+    ) {
+        PreferenceSection(stringResource(R.string.settings_section_language)) {
+            LanguageChoice(current.languageTag, onLanguageChange)
+        }
+        PreferenceSection(stringResource(R.string.settings_section_unified_inbox)) {
+            PreferenceSwitch(
+                label = stringResource(R.string.settings_include_group_inbox),
+                checked = current.includeGroupInUnifiedInbox,
+                onCheckedChange = { enabled ->
+                    onApply(
+                        SettingsMutation.General(
+                            current.copy(includeGroupInUnifiedInbox = enabled),
+                        ),
+                    )
+                },
+                description = stringResource(R.string.settings_include_group_inbox_description),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageChoice(selectedTag: String?, onLanguageChange: (String?) -> Unit) {
+    val options =
+        listOf(
+            null to stringResource(R.string.settings_language_system),
+            "en" to stringResource(R.string.settings_language_english),
+            "cs" to stringResource(R.string.settings_language_czech),
+            "de" to stringResource(R.string.settings_language_german),
+            "es" to stringResource(R.string.settings_language_spanish),
+            "fr" to stringResource(R.string.settings_language_french),
+            "it" to stringResource(R.string.settings_language_italian),
+            "ja" to stringResource(R.string.settings_language_japanese),
+            "ko" to stringResource(R.string.settings_language_korean),
+            "lv" to stringResource(R.string.settings_language_latvian),
+            "nl" to stringResource(R.string.settings_language_dutch),
+            "pl" to stringResource(R.string.settings_language_polish),
+            "pt" to stringResource(R.string.settings_language_portuguese),
+            "ru" to stringResource(R.string.settings_language_russian),
+            "uk" to stringResource(R.string.settings_language_ukrainian),
+            "zh-CN" to stringResource(R.string.settings_language_chinese),
+        )
+    PreferenceChoice(
+        title = stringResource(R.string.settings_language),
+        options = options.map { it.second },
+        selectedIndex = options.indexOfFirst { it.first == selectedTag }.coerceAtLeast(0),
+        onSelect = { index -> onLanguageChange(options[index].first) },
+    )
+}
+
+@Composable
+internal fun AppearanceSettingsPane(
+    settings: AppSettings,
+    onBack: () -> Unit,
+    onApply: (SettingsMutation) -> Unit,
+    hasError: Boolean = false,
+    onDismissError: () -> Unit = {},
+) {
+    val current = settings.appearance
+    PreferencePaneScaffold(
+        titleResource = R.string.settings_appearance,
+        onBack = onBack,
+        hasError = hasError,
+        onDismissError = onDismissError,
+    ) {
+        PreferenceSection(stringResource(R.string.settings_section_color)) {
+            val themes = ThemeMode.entries
+            PreferenceChoice(
+                title = stringResource(R.string.settings_theme),
+                options =
+                    listOf(
+                        stringResource(R.string.settings_theme_light),
+                        stringResource(R.string.settings_theme_dark),
+                        stringResource(R.string.settings_theme_system),
+                    ),
+                selectedIndex = themes.indexOf(current.theme),
+                onSelect = { index ->
+                    onApply(SettingsMutation.Appearance(current.copy(theme = themes[index])))
+                },
+            )
+            PreferenceSwitch(
+                label = stringResource(R.string.settings_email_always_light),
+                checked = current.emailAlwaysLightMode,
+                onCheckedChange = { enabled ->
+                    onApply(
+                        SettingsMutation.Appearance(current.copy(emailAlwaysLightMode = enabled)),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun NotificationSettingsPane(
+    settings: AppSettings,
+    onBack: () -> Unit,
+    onApply: (SettingsMutation) -> Unit,
+    hasError: Boolean = false,
+    onDismissError: () -> Unit = {},
+) {
+    val current = settings.notifications
+    PreferencePaneScaffold(
+        titleResource = R.string.settings_notifications,
+        onBack = onBack,
+        hasError = hasError,
+        onDismissError = onDismissError,
+    ) {
+        PreferenceSection(stringResource(R.string.settings_section_mail)) {
+            PreferenceSwitch(
+                label = stringResource(R.string.settings_email_notifications),
+                checked = current.emailEnabled,
+                onCheckedChange = { enabled ->
+                    onApply(
+                        SettingsMutation.Notifications(current.copy(emailEnabled = enabled)),
+                    )
+                },
+            )
+        }
+    }
+}

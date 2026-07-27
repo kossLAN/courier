@@ -1,0 +1,33 @@
+{
+  "mailboxId": "mb-1",
+  "userFilter": {
+    "operator": "AND",
+    "conditions": [
+      {
+        "inMailbox": "mb-1"
+      },
+      {
+        "notKeyword": "$seen"
+      }
+    ]
+  },
+  "expected": {
+    "operator": "AND",
+    "conditions": [
+      {
+        "inMailbox": "mb-1"
+      },
+      {
+        "operator": "AND",
+        "conditions": [
+          {
+            "inMailbox": "mb-1"
+          },
+          {
+            "notKeyword": "$seen"
+          }
+        ]
+      }
+    ]
+  }
+}
