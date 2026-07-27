@@ -1,0 +1,27 @@
+services:
+  stalwart:
+    image: ghcr.io/stalwartlabs/stalwart:v0.16.7
+    environment:
+      STALWART_PUBLIC_URL: http://127.0.0.1:18080
+      STALWART_RECOVERY_ADMIN: admin:integration-admin-password
+      STALWART_RECOVERY_MODE: ${STALWART_RECOVERY_MODE:-0}
+    ports:
+      - "18080:8080"
+    volumes:
+      - ./config.json:/etc/stalwart/config.json:ro
+      - stalwart-data:/var/lib/stalwart
+
+  stalwart-cli:
+    image: ghcr.io/stalwartlabs/cli:1.0.11
+    profiles:
+      - tools
+    environment:
+      STALWART_PASSWORD: integration-admin-password
+      STALWART_URL: http://stalwart:8080
+      STALWART_USER: admin
+    volumes:
+      - ./bootstrap.ndjson:/work/bootstrap.ndjson:ro
+    working_dir: /work
+
+volumes:
+  stalwart-data:

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contacts_title">Contacts</string>
+    <string name="contacts_import">Import</string>
+    <string name="contacts_export">Export</string>
+    <string name="contacts_more_actions">More contact actions</string>
+    <string name="contacts_add_short">Add</string>
+    <string name="contacts_add">Add contact</string>
+    <string name="contacts_edit">Edit contact</string>
+    <string name="contacts_search">Search contacts</string>
+    <string name="contacts_empty">No contacts found.</string>
+    <string name="contacts_all">All</string>
+    <string name="contacts_groups">Groups</string>
+    <string name="contacts_address_books">Address books</string>
+    <string name="contacts_address_book">Address book</string>
+    <string name="contacts_manage">Manage</string>
+    <plurals name="contacts_group_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <string name="contacts_person">Person</string>
+    <string name="contacts_group">Group</string>
+    <string name="contacts_name">Name</string>
+    <string name="contacts_email">Email</string>
+    <string name="contacts_phone">Phone</string>
+    <string name="contacts_organization">Organization</string>
+    <string name="contacts_notes">Notes</string>
+    <string name="contacts_members">Members</string>
+    <string name="contacts_save">Save</string>
+    <string name="contacts_delete">Delete</string>
+    <string name="contacts_cancel">Cancel</string>
+    <string name="contacts_rename">Rename</string>
+    <string name="contacts_new_address_book">New address book</string>
+    <string name="contacts_create">Create</string>
+    <string name="contacts_close">Close</string>
+    <string name="contacts_error_unsupported">This server does not advertise JMAP Contacts.</string>
+    <string name="contacts_error_no_address_book">No writable address book is available.</string>
+    <string name="contacts_error_invalid">Add a name or email address.</string>
+    <string name="contacts_error_import">The vCard could not be imported.</string>
+    <string name="contacts_error_network">Contacts could not be refreshed while offline.</string>
+    <string name="contacts_error_server">The server rejected the contacts request.</string>
+    <string name="contacts_error_storage">The local contacts cache could not be updated.</string>
+</resources>

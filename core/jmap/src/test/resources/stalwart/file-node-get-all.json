@@ -1,0 +1,29 @@
+{
+  "using": [
+    "urn:ietf:params:jmap:core",
+    "urn:ietf:params:jmap:filenode",
+    "urn:ietf:params:jmap:principals:owner"
+  ],
+  "methodCalls": [
+    [
+      "FileNode/get",
+      {
+        "accountId": "acc-1",
+        "ids": null,
+        "properties": [
+          "id",
+          "parentId",
+          "name",
+          "type",
+          "blobId",
+          "size",
+          "created",
+          "updated",
+          "shareWith",
+          "myRights"
+        ]
+      },
+      "0"
+    ]
+  ]
+}

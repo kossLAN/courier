@@ -1,0 +1,7 @@
+{
+  "operator": "OR",
+  "conditions": [
+    {"inCalendar": "cal-1"},
+    {"inCalendar": "cal-2"}
+  ]
+}

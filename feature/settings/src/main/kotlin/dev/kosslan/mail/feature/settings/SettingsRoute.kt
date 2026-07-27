@@ -1,0 +1,115 @@
+package dev.kosslan.mail.feature.settings
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/** Hosts the settings hub and persisted preference panes. */
+@Composable
+public fun SettingsRoute(
+    accountId: String,
+    onBack: () -> Unit,
+    onAddAccount: () -> Unit = {},
+    preferenceViewModel: PreferenceSettingsViewModel = hiltViewModel(),
+) {
+    var pane by remember { mutableStateOf<SettingsPane?>(null) }
+    val preferenceState by preferenceViewModel.state.collectAsStateWithLifecycle()
+
+    BackHandler { if (pane == null) onBack() else pane = null }
+    LaunchedEffect(accountId) {
+        preferenceViewModel.onAction(PreferenceSettingsAction.AccountChanged(accountId))
+    }
+    LaunchedEffect(preferenceViewModel) {
+        preferenceViewModel.effects.collect { effect ->
+            when (effect) {
+                is PreferenceSettingsEffect.ApplyLanguage ->
+                    AppLocaleController.apply(effect.languageTag)
+            }
+        }
+    }
+
+    when (val selected = pane) {
+        null -> SettingsScreen(onBack = onBack, onOpenPane = { pane = it })
+
+        SettingsPane.ACCOUNTS ->
+            AccountsSettingsRoute(onBack = { pane = null }, onAddAccount = onAddAccount)
+
+        SettingsPane.FILTERS ->
+            FilterSettingsRoute(accountId = accountId, onBack = { pane = null })
+
+        SettingsPane.SECURITY ->
+            AccountSecurityRoute(accountId = accountId, onBack = { pane = null })
+
+        SettingsPane.ABOUT_DATA -> AboutDataSettingsPane(onBack = { pane = null })
+
+        else ->
+            PreferenceSettingsPane(
+                pane = selected,
+                state = preferenceState,
+                onBack = { pane = null },
+                onAction = preferenceViewModel::onAction,
+            )
+    }
+}
+
+@Composable
+private fun PreferenceSettingsPane(
+    pane: SettingsPane,
+    state: PreferenceSettingsUiState,
+    onBack: () -> Unit,
+    onAction: (PreferenceSettingsAction) -> Unit,
+) {
+    val apply: (SettingsMutation) -> Unit = {
+        onAction(PreferenceSettingsAction.Apply(it))
+    }
+    val dismissError = { onAction(PreferenceSettingsAction.DismissError) }
+    when (pane) {
+        SettingsPane.GENERAL ->
+            GeneralSettingsPane(
+                settings = state.settings,
+                onBack = onBack,
+                onApply = apply,
+                hasError = state.hasError,
+                onDismissError = dismissError,
+                onLanguageChange = {
+                    onAction(PreferenceSettingsAction.LanguageChanged(it))
+                },
+            )
+
+        SettingsPane.NOTIFICATIONS ->
+            NotificationSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+
+        SettingsPane.CALENDAR ->
+            CalendarSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+
+        SettingsPane.APPEARANCE ->
+            AppearanceSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+
+        SettingsPane.LAYOUT ->
+            LayoutSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+
+        SettingsPane.READING ->
+            ReadingSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+
+        SettingsPane.COMPOSING ->
+            ComposingSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+
+        SettingsPane.DOWNLOADS ->
+            DownloadsSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+
+        SettingsPane.CONTENT_SENDERS ->
+            ContentSendersSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+
+        SettingsPane.ACCOUNTS,
+        SettingsPane.FILTERS,
+        SettingsPane.SECURITY,
+        SettingsPane.ABOUT_DATA,
+        -> Unit
+    }
+}

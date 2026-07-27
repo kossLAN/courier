@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_back_to_navigation">Back to app navigation</string>
+    <string name="design_showcase_app_title">Mail</string>
+    <string name="design_showcase_description">Private, offline-first mail for your Stalwart server.</string>
+    <string name="design_showcase_card_title">Material 3 foundation</string>
+    <string name="design_showcase_card_body">Light and dark palettes, typography, spacing, cards, and actions are ready for feature screens.</string>
+    <string name="design_showcase_primary_action">Primary action</string>
+    <string name="design_showcase_secondary_action">Secondary action</string>
+</resources>

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+if [[ -z "$sdk_root" && -f local.properties ]]; then
+    sdk_root="$(sed -n 's/^sdk.dir=//p' local.properties | head -n 1)"
+fi
+
+if [[ -z "$sdk_root" ]]; then
+    echo "ANDROID_SDK_ROOT, ANDROID_HOME, or sdk.dir in local.properties is required." >&2
+    exit 1
+fi
+
+aapt2="$(ls "$sdk_root"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n 1)"
+if [[ -z "$aapt2" ]]; then
+    echo "No aapt2 found under $sdk_root/build-tools." >&2
+    exit 1
+fi
+
+if [[ -e /etc/NIXOS ]]; then
+    nix_loader="$(
+        ldd "$aapt2" |
+            awk '
+                /ld-linux-x86-64\.so\.2/ {
+                    for (field = 1; field <= NF; field++) {
+                        if ($field ~ /^\/nix\/store\// && $field ~ /ld-linux-x86-64\.so\.2$/) {
+                            print $field
+                            exit
+                        }
+                    }
+                }
+            '
+    )"
+    if [[ -n "$nix_loader" ]]; then
+        exec "$nix_loader" "$aapt2" "$@"
+    fi
+fi
+
+exec "$aapt2" "$@"
