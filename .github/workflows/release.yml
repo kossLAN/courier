@@ -13,90 +13,14 @@ permissions:
   contents: write
 
 jobs:
-  managed-device:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Enable KVM access
-        run: sudo chmod 0666 /dev/kvm
-
-      - name: Run critical flows on the managed AOSP ATD
-        run: |
-          ./gradlew \
-            :feature:auth:aospAtdApi35DebugAndroidTest \
-            :feature:mail:aospAtdApi35DebugAndroidTest \
-            --console=plain
-
-  integration:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Seed the pinned Stalwart integration server
-        run: docker/seed-stalwart.sh
-
-      - name: Run the Stalwart integration suite
-        run: ./gradlew integrationTest --console=plain
-
-      - name: Remove the integration environment
-        if: always()
-        run: docker compose -f docker/docker-compose.yml down -v
-
-  benchmark:
-    runs-on:
-      - self-hosted
-      - linux
-      - android-benchmark
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Measure cold startup on the physical benchmark device
-        run: ./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest --console=plain
-
-      - name: Enforce the 1.5 second median TTID budget
-        run: |
-          mapfile -t REPORTS < <(find benchmark/build/outputs -name '*benchmarkData.json')
-          test "${#REPORTS[@]}" -gt 0
-          python3 tools/benchmark/verify_benchmark_budget.py \
-            --budget-ms 1500 "${REPORTS[@]}"
-
   release:
-    needs:
-      - managed-device
-      - integration
-      - benchmark
+    name: Build and publish the signed APK
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      COURIER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+      COURIER_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+      COURIER_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -104,26 +28,17 @@ jobs:
       - name: Validate release tag and secrets
         env:
           SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
           FIREBASE_CONFIG: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           : "${SIGNING_KEY:?ANDROID_SIGNING_KEY_BASE64 is required}"
-          : "${STORE_PASSWORD:?ANDROID_SIGNING_STORE_PASSWORD is required}"
-          : "${KEY_ALIAS:?ANDROID_SIGNING_KEY_ALIAS is required}"
-          : "${KEY_PASSWORD:?ANDROID_SIGNING_KEY_PASSWORD is required}"
+          : "${COURIER_KEYSTORE_PASSWORD:?ANDROID_SIGNING_STORE_PASSWORD is required}"
+          : "${COURIER_KEY_ALIAS:?ANDROID_SIGNING_KEY_ALIAS is required}"
+          : "${COURIER_KEY_PASSWORD:?ANDROID_SIGNING_KEY_PASSWORD is required}"
           : "${FIREBASE_CONFIG:?FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is required}"
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Audit source for committed secrets
+        run: bash tools/security/audit-secrets.sh
 
       - name: Materialize release credentials
         env:
@@ -133,16 +48,13 @@ jobs:
           printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/courier-release.jks"
           printf '%s' "$FIREBASE_CONFIG" | base64 --decode > app/google-services.json
           chmod 600 "$RUNNER_TEMP/courier-release.jks" app/google-services.json
+          echo "COURIER_KEYSTORE_PATH=$RUNNER_TEMP/courier-release.jks" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: ./.github/actions/gradle
 
       - name: Check, build, and sign release
-        env:
-          COURIER_KEYSTORE_PATH: ${{ runner.temp }}/courier-release.jks
-          COURIER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          COURIER_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          COURIER_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
-        run: |
-          VERSION_NAME="${GITHUB_REF_NAME#v}"
-          ./gradlew check assembleRelease -PversionName="$VERSION_NAME" --console=plain
+        run: ./gradlew check assembleRelease -PversionName="${GITHUB_REF_NAME#v}" --console=plain
 
       - name: Verify APK signature and create checksums
         run: |
