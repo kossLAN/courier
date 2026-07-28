@@ -17,6 +17,7 @@ internal data class MailUiState(
     val inboxFilter: InboxFilter = InboxFilter.ALL,
     val page: EmailPage = EmailPage(emptyList(), "", 0),
     val isRefreshing: Boolean = false,
+    val isLoadingMore: Boolean = false,
     val isOnline: Boolean = true,
     val pendingMutationCount: Int = 0,
     val error: MailError? = null,
@@ -75,6 +76,10 @@ internal enum class InboxFilter {
     ATTACHMENTS,
 }
 
+internal fun MailUiState.hasMoreEmails(): Boolean = page.emails.size < page.total
+
+internal fun MailUiState.canLoadMore(): Boolean = !isRefreshing && !isLoadingMore && hasMoreEmails()
+
 internal fun MailUiState.visibleEmails(): List<EmailSummary> {
     val query = searchQuery.trim()
     return page.emails.filter { email ->
@@ -120,6 +125,8 @@ internal sealed interface MailAction {
     data class NotificationSelected(val deepLink: MailDeepLink) : MailAction
 
     data object Refresh : MailAction
+
+    data object LoadMore : MailAction
 
     data class SearchChanged(val query: String) : MailAction
 

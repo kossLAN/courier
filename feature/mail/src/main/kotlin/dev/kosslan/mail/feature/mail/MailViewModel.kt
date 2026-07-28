@@ -38,6 +38,7 @@ public class MailViewModel @Inject internal constructor(
     private var repository: MailRepository? = null
     private var mailboxJob: Job? = null
     private var emailJob: Job? = null
+    private var loadMoreJob: Job? = null
     private var threadJob: Job? = null
     private var connectivityJob: Job? = null
     private var pendingMutationJob: Job? = null
@@ -77,6 +78,8 @@ public class MailViewModel @Inject internal constructor(
                 )
 
             MailAction.Refresh -> refresh()
+
+            MailAction.LoadMore -> loadMore()
 
             is MailAction.MailboxSelected -> selectMailbox(action.mailboxId)
 
@@ -162,6 +165,7 @@ public class MailViewModel @Inject internal constructor(
         }
         mailboxJob?.cancel()
         emailJob?.cancel()
+        loadMoreJob?.cancel()
         threadJob?.cancel()
         connectivityJob?.cancel()
         pendingMutationJob?.cancel()
@@ -175,10 +179,7 @@ public class MailViewModel @Inject internal constructor(
             )
         senderFavicons.activate(accountId)
         val activeRepository = repository
-        if (activeRepository == null) {
-            awaitSession(accountId)
-            return
-        }
+        if (activeRepository == null) return awaitSession(accountId)
         draftJob =
             accountSessionManager
                 .composeRepositories(accountId)
@@ -236,11 +237,13 @@ public class MailViewModel @Inject internal constructor(
         // restart the observation.
         if (state.value.selectedMailboxId == mailboxId) return
         emailJob?.cancel()
+        loadMoreJob?.cancel()
         mutableState.update {
             it.copy(
                 selectedMailboxId = mailboxId,
                 searchQuery = "",
                 inboxFilter = InboxFilter.ALL,
+                isLoadingMore = false,
                 thread = if (keepThread) it.thread else null,
                 error = null,
             )
@@ -265,10 +268,36 @@ public class MailViewModel @Inject internal constructor(
         }
     }
 
+    private fun loadMore() {
+        val activeRepository = repository ?: return
+        val current = state.value
+        val mailboxId = current.selectedMailboxId
+        if (mailboxId == null || !current.canLoadMore()) {
+            return
+        }
+        mutableState.update { it.copy(isLoadingMore = true) }
+        loadMoreJob =
+            viewModelScope.launch {
+                val result =
+                    activeRepository.refreshEmails(
+                        mailboxId = mailboxId,
+                        position = current.page.emails.size,
+                    )
+                mutableState.update {
+                    it.copy(isLoadingMore = false, error = result.failureError())
+                }
+            }
+    }
+
     private fun refresh() {
         val activeRepository = repository ?: return
+        // A refresh rebuilds the query from position zero, so a competing
+        // append must not land on the rebuilt window.
+        loadMoreJob?.cancel()
         viewModelScope.launch {
-            mutableState.update { it.copy(isRefreshing = true, error = null) }
+            mutableState.update {
+                it.copy(isRefreshing = true, isLoadingMore = false, error = null)
+            }
             val mailboxResult = activeRepository.refreshMailboxes()
             val emailResult =
                 state.value.selectedMailboxId?.let { activeRepository.refreshEmails(it) }

@@ -128,6 +128,47 @@ class EmailDeltaSyncerTest {
 
         assertEquals(listOf("e5", "e1", "e4"), store.page.emails.map(StoredEmail::id))
     }
+
+    @Test
+    fun `delta sync keeps a window deepened by loading more pages`() = runTest {
+        store.page = page((1..30).map { storedEmail("e$it") }, total = 60)
+        store.emailState = "email-1"
+        remote.delta =
+            EmailDeltaResult(
+                oldQueryState = "query-1",
+                newQueryState = "query-2",
+                total = 61,
+                removed = emptyList(),
+                added = listOf(EmailQueryChange("new", 0)),
+                changedEmails = listOf(emailDto("new")),
+                destroyed = emptyList(),
+                newEmailState = "email-2",
+            )
+
+        val result = syncer.sync("inbox", limit = 25)
+
+        assertFalse(result.successValue().fullRebuild)
+        assertEquals(30, store.page.emails.size)
+        assertEquals("new", store.page.emails.first().id)
+    }
+
+    @Test
+    fun `full rebuild re-queries the deepened window instead of the default`() = runTest {
+        store.page = page((1..30).map { storedEmail("e$it") }, total = 60, queryState = "")
+        remote.fullQuery =
+            EmailQueryResult(
+                ids = listOf("e1"),
+                total = 60,
+                queryState = "query-new",
+                canCalculateChanges = true,
+            )
+        remote.fullGet = EmailGetResult(listOf(emailDto("e1")), "email-2")
+
+        val result = syncer.sync("inbox", limit = 25)
+
+        assertTrue(result.successValue().fullRebuild)
+        assertEquals(30, remote.lastQueryOptions?.limit)
+    }
 }
 
 private class FakeEmailSyncStore : EmailSyncStore {
@@ -154,6 +195,7 @@ private class FakeEmailSyncRemote : EmailSyncRemote {
     var fullGet: EmailGetResult = EmailGetResult(emptyList(), "email-full")
     var deltaCount = 0
     var fullQueryCount = 0
+    var lastQueryOptions: EmailQueryOptions? = null
 
     override suspend fun deltas(
         mailboxId: String,
@@ -166,6 +208,7 @@ private class FakeEmailSyncRemote : EmailSyncRemote {
 
     override suspend fun query(mailboxId: String, options: EmailQueryOptions): EmailQueryResult {
         fullQueryCount += 1
+        lastQueryOptions = options
         return fullQuery
     }
 

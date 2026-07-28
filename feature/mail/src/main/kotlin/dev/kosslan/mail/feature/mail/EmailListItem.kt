@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,7 +27,12 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,8 +64,25 @@ internal fun EmailList(
     onDelete: (EmailSummary) -> Unit,
     modifier: Modifier = Modifier,
     senderFavicon: (String?) -> ByteArray? = { null },
+    isLoadingMore: Boolean = false,
+    onLoadMore: () -> Unit = {},
 ) {
+    val listState = rememberLazyListState()
+    val endReached by remember(listState) {
+        derivedStateOf {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()
+            lastVisible != null &&
+                lastVisible.index >= listState.layoutInfo.totalItemsCount - 1 - END_REACHED_SLACK
+        }
+    }
+    // Notifies once per arrival inside the end slack and re-arms when the
+    // list grows; the ViewModel decides whether a further page exists.
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(endReached) {
+        if (endReached) currentOnLoadMore()
+    }
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = emailGroupContentPadding(),
         verticalArrangement = materialGroupArrangement(),
@@ -74,6 +98,22 @@ internal fun EmailList(
                 faviconBytes = senderFavicon(email.sender?.email),
             )
         }
+        if (isLoadingMore) {
+            item(key = LOADING_MORE_KEY) { LoadingMoreItem() }
+        }
+    }
+}
+
+@Composable
+private fun LoadingMoreItem(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("email_load_more"),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp),
+            strokeWidth = 2.dp,
+        )
     }
 }
 
@@ -319,3 +359,5 @@ internal fun emailGroupContentPadding(): PaddingValues = PaddingValues(
 
 private val EMAIL_GROUP_HORIZONTAL_PADDING = 12.dp
 private val EMAIL_GROUP_VERTICAL_PADDING = 8.dp
+private const val END_REACHED_SLACK = 4
+private const val LOADING_MORE_KEY = "loading-more"

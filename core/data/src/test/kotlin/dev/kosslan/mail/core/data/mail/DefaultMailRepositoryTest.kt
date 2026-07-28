@@ -110,6 +110,39 @@ class DefaultMailRepositoryTest {
     }
 
     @Test
+    fun `email refresh at a later position appends to the cached page`() = runTest {
+        val remote =
+            FakeMailRemote(
+                query =
+                    EmailQueryResult(
+                        ids = listOf("e1", "e2"),
+                        total = 4,
+                        queryState = "query-1",
+                        canCalculateChanges = true,
+                    ),
+                emails = EmailGetResult(listOf(email("e1"), email("e2")), "email-1"),
+            )
+        val repository = DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 })
+        repository.refreshEmails("inbox", position = 0, limit = 2)
+
+        remote.query =
+            EmailQueryResult(
+                ids = listOf("e3", "e4"),
+                total = 4,
+                queryState = "query-2",
+                canCalculateChanges = true,
+            )
+        remote.emails = EmailGetResult(listOf(email("e3"), email("e4")), "email-2")
+        val result = repository.refreshEmails("inbox", position = 2, limit = 2)
+        val page = repository.observeEmails("inbox").first()
+
+        assertEquals(AppResult.Success(Unit), result)
+        assertEquals(listOf("e1", "e2", "e3", "e4"), page.emails.map { it.id })
+        assertEquals(4, page.total)
+        assertEquals(2, remote.lastQueryOptions?.position)
+    }
+
+    @Test
     fun `full email is sanitized once and then served from cache`() = runTest {
         var now = 50L
         val store = FakeAccountMailStore()
@@ -334,8 +367,8 @@ class DefaultMailRepositoryTest {
 
 private class FakeMailRemote(
     private val mailboxes: MailboxGetResult = MailboxGetResult(emptyList(), "m"),
-    private val query: EmailQueryResult = EmailQueryResult(emptyList(), 0, "q", true),
-    private val emails: EmailGetResult = EmailGetResult(emptyList(), "e"),
+    var query: EmailQueryResult = EmailQueryResult(emptyList(), 0, "q", true),
+    var emails: EmailGetResult = EmailGetResult(emptyList(), "e"),
     private val fullEmail: EmailDto? = null,
     private val thread: ThreadDto = ThreadDto("thread", emptyList()),
     private val blobBytes: ByteArray = ByteArray(0),
@@ -444,11 +477,16 @@ private class FakeAccountMailStore : AccountMailStore {
         queryState: String,
         total: Int,
     ) {
-        require(position == 0)
         this.emails.putAll(emails.associateBy(StoredEmail::id))
-        pages.getOrPut(mailboxId) {
-            MutableStateFlow(StoredEmailPage(emptyList(), "", 0))
-        }.value = StoredEmailPage(emails, queryState, total)
+        val page =
+            pages.getOrPut(mailboxId) {
+                MutableStateFlow(StoredEmailPage(emptyList(), "", 0))
+            }
+        // Mirrors EmailQueryDao.replacePage: position zero wipes the query,
+        // a later position replaces only the overwritten ordinal range.
+        val current = if (position == 0) emptyList() else page.value.emails
+        val merged = current.take(position) + emails + current.drop(position + emails.size)
+        page.value = StoredEmailPage(merged.take(total), queryState, total)
     }
 
     override suspend fun email(id: String): StoredEmail? = emails[id]

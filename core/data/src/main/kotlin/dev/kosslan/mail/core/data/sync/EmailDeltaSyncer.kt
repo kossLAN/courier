@@ -48,8 +48,12 @@ internal class EmailDeltaSyncer(
     suspend fun sync(mailboxId: String, limit: Int): AppResult<EmailSyncResult> = mutex.withLock {
         mailResult {
             val page = store.page(mailboxId)
-            if (!page.isCompleteWindow(limit)) {
-                return@mailResult fullRebuild(mailboxId, limit)
+            // The caller's limit is only a floor: loading further pages
+            // deepens the cached window, and sync must preserve that depth
+            // instead of truncating it back to the default window.
+            val windowLimit = maxOf(limit, page.emails.size)
+            if (!page.isCompleteWindow(windowLimit)) {
+                return@mailResult fullRebuild(mailboxId, windowLimit)
             }
             val delta =
                 remote.deltas(
@@ -58,10 +62,10 @@ internal class EmailDeltaSyncer(
                     sinceEmailState = store.emailState(),
                 )
             if (delta == null) {
-                return@mailResult fullRebuild(mailboxId, limit)
+                return@mailResult fullRebuild(mailboxId, windowLimit)
             }
-            val nextPage = page.apply(delta, limit)
-                ?: return@mailResult fullRebuild(mailboxId, limit)
+            val nextPage = page.apply(delta, windowLimit)
+                ?: return@mailResult fullRebuild(mailboxId, windowLimit)
             store.replacePage(mailboxId, nextPage)
             store.setEmailState(delta.newEmailState)
             EmailSyncResult(fullRebuild = false)

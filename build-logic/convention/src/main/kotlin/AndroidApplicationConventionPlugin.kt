@@ -12,6 +12,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
             extensions.configure<ApplicationExtension> {
                 compileSdk = 36
+                // Pinned to the flake's SDK; AGP's default (35) is absent
+                // from the read-only Nix store and cannot be auto-installed.
+                buildToolsVersion = "36.0.0"
 
                 defaultConfig {
                     minSdk = 26

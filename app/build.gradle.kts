@@ -68,6 +68,11 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            // Installable beside the release-signed app for on-device testing.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         create("benchmark") {
             initWith(getByName("release"))
             matchingFallbacks += "release"

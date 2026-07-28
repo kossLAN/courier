@@ -39,6 +39,7 @@ internal fun InboxScreen(
     state: MailUiState,
     onOpenMailboxes: () -> Unit,
     onRefresh: () -> Unit,
+    onLoadMore: () -> Unit,
     onEmailSelect: (EmailSummary) -> Unit,
     onFlagChange: (EmailSummary, Boolean) -> Unit,
     onDelete: (EmailSummary) -> Unit,
@@ -87,6 +88,7 @@ internal fun InboxScreen(
         InboxContent(
             state = state,
             onRefresh = onRefresh,
+            onLoadMore = onLoadMore,
             onEmailSelect = onEmailSelect,
             onFlagChange = onFlagChange,
             onDelete = onDelete,
@@ -145,6 +147,7 @@ private fun InboxOverflowMenu(
 private fun InboxContent(
     state: MailUiState,
     onRefresh: () -> Unit,
+    onLoadMore: () -> Unit,
     onEmailSelect: (EmailSummary) -> Unit,
     onFlagChange: (EmailSummary, Boolean) -> Unit,
     onDelete: (EmailSummary) -> Unit,
@@ -180,6 +183,8 @@ private fun InboxContent(
                     onFlagChange = onFlagChange,
                     onDelete = onDelete,
                     senderFavicon = senderFavicon,
+                    isLoadingMore = state.isLoadingMore,
+                    onLoadMore = onLoadMore,
                 )
             }
         }

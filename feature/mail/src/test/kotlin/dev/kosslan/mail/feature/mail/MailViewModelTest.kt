@@ -204,6 +204,98 @@ class MailViewModelTest {
         assertEquals("inbox", viewModel.state.value.selectedMailboxId)
     }
 
+    @Test
+    fun `load more requests the page after the cached emails`() = runTest(dispatcher) {
+        val repository = BlockingInlineRepository()
+        val viewModel =
+            MailViewModel(
+                accountSessionManager = FakeMailSessionManager(repository),
+                clock = Clock { NOW },
+                attachmentDocumentWriter = AttachmentDocumentWriter { _, _ ->
+                    AppResult.Success(Unit)
+                },
+                settingsRepository = MailTestSettingsRepository(),
+                senderFaviconRepository = SenderFaviconRepository { null },
+            )
+        repository.mailboxes.value = listOf(inboxMailbox())
+        repository.emailPage.value =
+            EmailPage(
+                emails = listOf(repository.summary, repository.summary.copy(id = "email-2")),
+                queryState = "query-1",
+                total = 5,
+            )
+
+        viewModel.onAction(MailAction.AccountChanged(ACCOUNT_ID))
+        advanceUntilIdle()
+        viewModel.onAction(MailAction.LoadMore)
+        advanceUntilIdle()
+
+        assertEquals(
+            2 to MailRepository.DEFAULT_EMAIL_PAGE_SIZE,
+            repository.refreshedPages.last(),
+        )
+        assertFalse(viewModel.state.value.isLoadingMore)
+    }
+
+    @Test
+    fun `load more ignores repeats while the next page is loading`() = runTest(dispatcher) {
+        val repository = BlockingInlineRepository()
+        val viewModel =
+            MailViewModel(
+                accountSessionManager = FakeMailSessionManager(repository),
+                clock = Clock { NOW },
+                attachmentDocumentWriter = AttachmentDocumentWriter { _, _ ->
+                    AppResult.Success(Unit)
+                },
+                settingsRepository = MailTestSettingsRepository(),
+                senderFaviconRepository = SenderFaviconRepository { null },
+            )
+        repository.mailboxes.value = listOf(inboxMailbox())
+        repository.emailPage.value =
+            EmailPage(listOf(repository.summary), "query-1", total = 3)
+
+        viewModel.onAction(MailAction.AccountChanged(ACCOUNT_ID))
+        advanceUntilIdle()
+        repository.refreshGate = CompletableDeferred()
+        viewModel.onAction(MailAction.LoadMore)
+        runCurrent()
+        viewModel.onAction(MailAction.LoadMore)
+        runCurrent()
+
+        assertTrue(viewModel.state.value.isLoadingMore)
+        assertEquals(1, repository.refreshedPages.count { it.first == 1 })
+
+        checkNotNull(repository.refreshGate).complete(Unit)
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.isLoadingMore)
+    }
+
+    @Test
+    fun `load more is a no-op once the whole query is cached`() = runTest(dispatcher) {
+        val repository = BlockingInlineRepository()
+        val viewModel =
+            MailViewModel(
+                accountSessionManager = FakeMailSessionManager(repository),
+                clock = Clock { NOW },
+                attachmentDocumentWriter = AttachmentDocumentWriter { _, _ ->
+                    AppResult.Success(Unit)
+                },
+                settingsRepository = MailTestSettingsRepository(),
+                senderFaviconRepository = SenderFaviconRepository { null },
+            )
+        repository.mailboxes.value = listOf(inboxMailbox())
+        repository.emailPage.value =
+            EmailPage(listOf(repository.summary), "query-1", total = 1)
+
+        viewModel.onAction(MailAction.AccountChanged(ACCOUNT_ID))
+        advanceUntilIdle()
+        val calls = repository.refreshedPages.size
+        viewModel.onAction(MailAction.LoadMore)
+        advanceUntilIdle()
+
+        assertEquals(calls, repository.refreshedPages.size)
+    }
+
     private fun inboxMailbox(): Mailbox = Mailbox(
         id = "inbox",
         name = "Inbox",
@@ -269,19 +361,25 @@ private class BlockingInlineRepository : MailRepository {
         )
 
     val mailboxes = MutableStateFlow<List<Mailbox>>(emptyList())
+    val emailPage = MutableStateFlow(EmailPage(emptyList(), "", 0))
+    val refreshedPages = mutableListOf<Pair<Int, Int>>()
+    var refreshGate: CompletableDeferred<Unit>? = null
 
     override fun observeMailboxes(): Flow<List<Mailbox>> = mailboxes
 
     override suspend fun refreshMailboxes(): AppResult<Unit> = AppResult.Success(Unit)
 
-    override fun observeEmails(mailboxId: String): Flow<EmailPage> =
-        MutableStateFlow(EmailPage(emptyList(), "", 0))
+    override fun observeEmails(mailboxId: String): Flow<EmailPage> = emailPage
 
     override suspend fun refreshEmails(
         mailboxId: String,
         position: Int,
         limit: Int,
-    ): AppResult<Unit> = AppResult.Success(Unit)
+    ): AppResult<Unit> {
+        refreshedPages += position to limit
+        refreshGate?.await()
+        return AppResult.Success(Unit)
+    }
 
     override fun observePendingMutationCount(): Flow<Int> = MutableStateFlow(0)
 

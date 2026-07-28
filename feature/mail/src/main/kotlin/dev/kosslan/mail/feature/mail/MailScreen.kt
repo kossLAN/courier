@@ -104,6 +104,7 @@ private fun MailPrimaryContent(
                 state = state,
                 onOpenMailboxes = onOpenMailboxes,
                 onRefresh = { onAction(MailAction.Refresh) },
+                onLoadMore = { onAction(MailAction.LoadMore) },
                 onEmailSelect = { onAction(MailAction.EmailSelected(it)) },
                 onFlagChange = { email, flagged ->
                     onAction(MailAction.FlagChanged(email, flagged))
