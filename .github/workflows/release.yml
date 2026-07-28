@@ -28,14 +28,12 @@ jobs:
       - name: Validate release tag and secrets
         env:
           SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
-          FIREBASE_CONFIG: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           : "${SIGNING_KEY:?ANDROID_SIGNING_KEY_BASE64 is required}"
           : "${COURIER_KEYSTORE_PASSWORD:?ANDROID_SIGNING_STORE_PASSWORD is required}"
           : "${COURIER_KEY_ALIAS:?ANDROID_SIGNING_KEY_ALIAS is required}"
           : "${COURIER_KEY_PASSWORD:?ANDROID_SIGNING_KEY_PASSWORD is required}"
-          : "${FIREBASE_CONFIG:?FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is required}"
 
       - name: Audit source for committed secrets
         run: bash tools/security/audit-secrets.sh
@@ -46,9 +44,14 @@ jobs:
           FIREBASE_CONFIG: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/courier-release.jks"
-          printf '%s' "$FIREBASE_CONFIG" | base64 --decode > app/google-services.json
-          chmod 600 "$RUNNER_TEMP/courier-release.jks" app/google-services.json
+          chmod 600 "$RUNNER_TEMP/courier-release.jks"
           echo "COURIER_KEYSTORE_PATH=$RUNNER_TEMP/courier-release.jks" >> "$GITHUB_ENV"
+          if [[ -n "$FIREBASE_CONFIG" ]]; then
+            printf '%s' "$FIREBASE_CONFIG" | base64 --decode > app/google-services.json
+            chmod 600 app/google-services.json
+          else
+            echo "::warning::FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is unset; building without push notification support"
+          fi
 
       - name: Set up Gradle
         uses: ./.github/actions/gradle
