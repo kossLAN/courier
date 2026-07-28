@@ -314,6 +314,55 @@ class SubmissionApiTest {
         server.takeRequest()
     }
 
+    @Test
+    fun `should save a draft with the draft keyword and destroy the replaced copy`() = runTest {
+        connect()
+        server.enqueueJson(
+            """
+            {
+              "methodResponses": [
+                ["Email/set", {
+                  "created": {"draft": {"id": "e-new"}},
+                  "destroyed": ["e-old"]
+                }, "0"]
+              ]
+            }
+            """.trimIndent(),
+        )
+
+        val created =
+            api.saveDraft(
+                email =
+                    OutgoingEmail(
+                        from = listOf(EmailAddressDto(email = "me@example.com")),
+                        to = listOf(EmailAddressDto(email = "you@example.com")),
+                        subject = "Half written",
+                        textBody = "So far",
+                    ),
+                draftMailboxId = "drafts-mb",
+                replaceEmailId = "e-old",
+            )
+
+        assertEquals("e-new", created)
+        val calls = requestCalls()
+        assertEquals(1, calls.size)
+        assertEquals("Email/set", calls[0].jsonArray[0].jsonPrimitive.content)
+        val arguments = calls[0].jsonArray[1].jsonObject
+        assertEquals(
+            "e-old",
+            arguments.getValue("destroy").jsonArray.single().jsonPrimitive.content,
+        )
+        val create = arguments.getValue("create").jsonObject.getValue("draft").jsonObject
+        assertEquals(
+            "true",
+            create.getValue("keywords").jsonObject["\$draft"]?.jsonPrimitive?.content,
+        )
+        assertEquals(
+            "true",
+            create.getValue("mailboxIds").jsonObject["drafts-mb"]?.jsonPrimitive?.content,
+        )
+    }
+
     private fun enqueueSendResponse() {
         server.enqueueJson(
             """

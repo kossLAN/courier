@@ -3,6 +3,7 @@ package dev.kosslan.mail.core.data.compose
 import dev.kosslan.mail.core.common.AppError
 import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.common.Clock
+import dev.kosslan.mail.core.data.mail.MailRepository
 import dev.kosslan.mail.core.data.mail.mailResult
 import dev.kosslan.mail.core.model.MailDraft
 import dev.kosslan.mail.core.model.ScheduledMessage
@@ -12,6 +13,7 @@ import dev.kosslan.mail.lib.emailhtml.rewriteInlineImages
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
+@Suppress("TooManyFunctions") // Cohesive draft lifecycle: edit, sync, send, schedule.
 internal class DefaultComposeRepository(
     private val accountId: String,
     private val storage: DraftStorage,
@@ -19,6 +21,7 @@ internal class DefaultComposeRepository(
     private val attachmentReader: AttachmentContentReader,
     private val sendWorkScheduler: SendWorkScheduler,
     private val clock: Clock,
+    private val originMail: MailRepository? = null,
 ) : ComposeRepository {
     private val attachmentUploader =
         DraftAttachmentUploader(storage, remote, attachmentReader, clock)
@@ -32,6 +35,31 @@ internal class DefaultComposeRepository(
 
     override suspend fun deleteDraft(id: String): AppResult<Unit> =
         localStorageResult { storage.delete(id) }
+
+    override suspend fun syncDraftToServer(
+        draftId: String,
+        draftMailboxId: String,
+    ): AppResult<Unit> {
+        val existing = storage.draft(draftId)
+        // A missing draft was already consumed; a queued or scheduled send
+        // owns its draft's lifecycle.
+        if (existing == null || existing.pendingSendAt != null) {
+            return AppResult.Success(Unit)
+        }
+        return when (val prepared = attachmentUploader.upload(existing)) {
+            is AppResult.Failure -> prepared
+
+            is AppResult.Success ->
+                mailResult {
+                    remote.saveDraft(
+                        draft = prepared.value.prepareInlineImages(),
+                        draftMailboxId = draftMailboxId,
+                        replaceEmailId = existing.sourceEmailId,
+                    )
+                    storage.delete(draftId)
+                }
+        }
+    }
 
     override suspend fun sendDraft(
         draftId: String,
@@ -51,6 +79,7 @@ internal class DefaultComposeRepository(
                         draft = prepared.value,
                         sentMailboxId = sentMailboxId,
                         holdForSeconds = holdForSeconds,
+                        originMail = originMail,
                     )
             }
         }
@@ -117,6 +146,7 @@ private suspend fun SubmissionRemoteDataSource.sendAndDelete(
     draft: MailDraft,
     sentMailboxId: String,
     holdForSeconds: Double?,
+    originMail: MailRepository?,
 ): AppResult<SendReceipt> {
     val result =
         mailResult {
@@ -124,6 +154,10 @@ private suspend fun SubmissionRemoteDataSource.sendAndDelete(
         }
     if (result is AppResult.Success) {
         storage.delete(draft.id)
+        // The message is already out, so the send must not fail over cleanup;
+        // the origin server draft is destroyed through the durable outbox and
+        // a rejected destroy only leaves a stale draft behind.
+        draft.sourceEmailId?.let { originMail?.destroyEmail(it) }
     }
     return result
 }

@@ -138,8 +138,7 @@ private fun ThreadReplyActions(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ComposeMode.entries
-            .filter { it != ComposeMode.NEW }
+        listOf(ComposeMode.REPLY, ComposeMode.REPLY_ALL, ComposeMode.FORWARD)
             .forEach { mode ->
                 ReplyActionTile(
                     label = stringResource(mode.replyLabel()),
@@ -168,14 +167,14 @@ private fun ComposeMode.replyLabel(): Int = when (this) {
     ComposeMode.REPLY -> R.string.mail_reply
     ComposeMode.REPLY_ALL -> R.string.mail_reply_all
     ComposeMode.FORWARD -> R.string.mail_forward
-    ComposeMode.NEW -> error("New messages are not reply actions")
+    ComposeMode.NEW, ComposeMode.DRAFT -> error("Only reply modes are reply actions")
 }
 
 private fun ComposeMode.replyIcon(): Int = when (this) {
     ComposeMode.REPLY -> R.drawable.ic_mail_reply
     ComposeMode.REPLY_ALL -> R.drawable.ic_mail_reply_all
     ComposeMode.FORWARD -> R.drawable.ic_mail_forward
-    ComposeMode.NEW -> error("New messages are not reply actions")
+    ComposeMode.NEW, ComposeMode.DRAFT -> error("Only reply modes are reply actions")
 }
 
 @Composable

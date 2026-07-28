@@ -36,6 +36,9 @@ public object ComposeDraftFactory {
         now: Instant,
         options: ComposeDraftOptions = ComposeDraftOptions(),
     ): MailDraft {
+        if (mode == ComposeMode.DRAFT && source != null) {
+            return continueDraft(id, source, identity, now)
+        }
         val addressing = addressing(mode, source, identity)
         val seed =
             buildInitialHtml(
@@ -82,6 +85,35 @@ public object ComposeDraftFactory {
             updatedAt = now,
         )
     }
+
+    /** Rebuilds the editor snapshot of a saved draft email verbatim. */
+    private fun continueDraft(
+        id: String,
+        source: EmailBody,
+        identity: MailIdentity?,
+        now: Instant,
+    ): MailDraft {
+        val addressing = addressing(ComposeMode.DRAFT, source, identity)
+        val html = source.sanitizedHtml ?: plainTextToSafeHtml(source.plainText.orEmpty())
+        return MailDraft(
+            id = id,
+            mode = ComposeMode.DRAFT,
+            bodyFormat = ComposeBodyFormat.RICH_TEXT,
+            identityId = identity?.id,
+            from = source.from.firstOrNull() ?: identity?.let { EmailAddress(it.name, it.email) },
+            to = addressing.to,
+            cc = addressing.cc,
+            bcc = addressing.bcc,
+            subject = source.summary.subject.orEmpty(),
+            htmlBody = html,
+            textBody = htmlToPlainText(html),
+            attachments = source.attachments.mapIndexed(::forwardAttachment),
+            references = source.references,
+            sourceEmailId = source.summary.id,
+            createdAt = now,
+            updatedAt = now,
+        )
+    }
 }
 
 /** Replaces rich editor HTML and its plain fallback at [updatedAt]. */
@@ -102,11 +134,13 @@ private fun subject(mode: ComposeMode, value: String?): String {
 
         ComposeMode.FORWARD ->
             if (subject.startsWith("fwd:", ignoreCase = true)) subject else "Fwd: $subject"
+
+        ComposeMode.DRAFT -> subject
     }
 }
 
 private fun ComposeMode.toLibraryMode(): dev.kosslan.mail.lib.emailhtml.ComposeMode = when (this) {
-    ComposeMode.NEW -> dev.kosslan.mail.lib.emailhtml.ComposeMode.COMPOSE
+    ComposeMode.NEW, ComposeMode.DRAFT -> dev.kosslan.mail.lib.emailhtml.ComposeMode.COMPOSE
     ComposeMode.REPLY -> dev.kosslan.mail.lib.emailhtml.ComposeMode.REPLY
     ComposeMode.REPLY_ALL -> dev.kosslan.mail.lib.emailhtml.ComposeMode.REPLY_ALL
     ComposeMode.FORWARD -> dev.kosslan.mail.lib.emailhtml.ComposeMode.FORWARD

@@ -13,6 +13,9 @@ public enum class StoredComposeMode {
 
     /** A forwarded copy of the source message. */
     FORWARD,
+
+    /** Continued editing of a saved draft email. */
+    DRAFT,
 }
 
 /** Editable body representation retained with a local draft. */
@@ -55,6 +58,7 @@ public data class StoredDraft(
     public val attachments: List<StoredDraftAttachment>,
     public val inReplyTo: String?,
     public val references: String?,
+    public val sourceEmailId: String? = null,
     public val createdAtEpochMillis: Long,
     public val updatedAtEpochMillis: Long,
     public val pendingSendAtEpochMillis: Long?,

@@ -15,6 +15,9 @@ public enum class ComposeMode {
 
     /** A forwarded copy of the source message. */
     FORWARD,
+
+    /** Continued editing of a saved draft email, carried over verbatim. */
+    DRAFT,
 }
 
 /** Editable representation of a compose body. */
@@ -60,6 +63,8 @@ public data class MailDraft(
     public val attachments: List<DraftAttachment> = emptyList(),
     public val inReplyTo: String? = null,
     public val references: String? = null,
+    /** Id of the server draft email this draft continues; destroyed after send. */
+    public val sourceEmailId: String? = null,
     public val createdAt: Instant,
     public val updatedAt: Instant,
     public val pendingSendAt: Instant? = null,

@@ -329,6 +329,46 @@ class MailDatabaseMigrationTest {
                 }
             }
     }
+
+    @Test
+    fun `migration 8 to 9 preserves drafts and adds the source email column`() {
+        helper.createDatabase(TEST_DATABASE, 8).use { database ->
+            database.execSQL(
+                """
+                INSERT INTO drafts (
+                    id, composeMode, bodyFormat, identityId, fromJson, toJson,
+                    ccJson, bccJson, subject, htmlBody, textBody, attachmentsJson,
+                    inReplyTo, referenceHeader, createdAtEpochMillis,
+                    updatedAtEpochMillis, pendingSendAtEpochMillis
+                ) VALUES (
+                    'draft-1', 'NEW', 'RICH_TEXT', NULL, NULL, '[]',
+                    '[]', '[]', 'Subject', NULL, 'Body', '[]',
+                    NULL, NULL, 100, 100, NULL
+                )
+                """.trimIndent(),
+            )
+        }
+
+        helper
+            .runMigrationsAndValidate(TEST_DATABASE, 9, true, MIGRATION_8_9)
+            .use { database ->
+                database
+                    .query("SELECT subject, sourceEmailId FROM drafts WHERE id = 'draft-1'")
+                    .use { cursor ->
+                        cursor.moveToFirst()
+                        assertEquals("Subject", cursor.getString(0))
+                        assertEquals(true, cursor.isNull(1))
+                    }
+                database.execSQL(
+                    "UPDATE drafts SET sourceEmailId = 'email-1' WHERE id = 'draft-1'",
+                )
+                database.query("SELECT sourceEmailId FROM drafts WHERE id = 'draft-1'")
+                    .use { cursor ->
+                        cursor.moveToFirst()
+                        assertEquals("email-1", cursor.getString(0))
+                    }
+            }
+    }
 }
 
 private const val TEST_DATABASE = "mail-migration-test"

@@ -15,6 +15,8 @@ internal data class ComposeRequest(
     val mode: ComposeMode = ComposeMode.NEW,
     val source: EmailBody? = null,
     val draftId: String? = null,
+    /** Draft email whose body seeds the editor when no local draft exists. */
+    val sourceEmailId: String? = null,
 )
 
 internal data class ComposeUiState(
@@ -87,6 +89,8 @@ internal sealed interface ComposeAction {
     data class ScheduleRequested(val liveHtml: String?, val delaySeconds: Long) : ComposeAction
 
     data class CancelQueuedSend(val draftId: String) : ComposeAction
+
+    data object EditorClosed : ComposeAction
 
     data object ToggleCcBcc : ComposeAction
 

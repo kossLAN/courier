@@ -1,9 +1,12 @@
 package dev.kosslan.mail.feature.mail
 
 import dev.kosslan.mail.core.common.Clock
+import dev.kosslan.mail.core.model.ComposeMode
 import dev.kosslan.mail.core.model.ContactKey
 import dev.kosslan.mail.core.model.ContactSuggestion
 import dev.kosslan.mail.core.model.EmailAddress
+import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.ScheduledMessage
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -117,6 +120,88 @@ class ComposeViewModelTest {
             viewModel.state.value.draft?.to,
         )
         assertEquals(emptyList<ContactSuggestion>(), viewModel.state.value.recipientSuggestions)
+    }
+
+    @Test
+    fun `draft email request seeds the editor from the saved server draft`() = runTest(dispatcher) {
+        sessionManager.mail.bodies = mapOf("email-1" to serverDraftBody())
+
+        viewModel.onAction(
+            ComposeAction.Start(
+                accountId = ACCOUNT_ID,
+                request =
+                    ComposeRequest(
+                        mode = ComposeMode.DRAFT,
+                        sourceEmailId = "email-1",
+                    ),
+                unknownSenderLabel = "Unknown sender",
+            ),
+        )
+        advanceUntilIdle()
+
+        val draft = checkNotNull(viewModel.state.value.draft)
+        assertEquals("Project", draft.subject)
+        assertEquals("bob@example.com", viewModel.state.value.toText)
+        assertEquals("<p>Original</p>", draft.htmlBody)
+        assertEquals("email-1", draft.sourceEmailId)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun `closing an untouched editor discards the local draft`() = runTest(dispatcher) {
+        viewModel.onAction(startRequest())
+        advanceUntilIdle()
+        val draftId = checkNotNull(viewModel.state.value.draft).id
+
+        viewModel.onAction(ComposeAction.EditorClosed)
+        advanceUntilIdle()
+
+        assertNull(composeRepository.draft(draftId))
+        assertEquals(emptyList<Pair<String, String>>(), composeRepository.syncedDrafts)
+    }
+
+    @Test
+    fun `closing an edited editor uploads the draft to the server drafts mailbox`() =
+        runTest(dispatcher) {
+            viewModel.onAction(startRequest())
+            advanceUntilIdle()
+            viewModel.onAction(ComposeAction.SubjectChanged("Keep me"))
+            val draftId = checkNotNull(viewModel.state.value.draft).id
+
+            viewModel.onAction(ComposeAction.EditorClosed)
+            advanceUntilIdle()
+
+            assertEquals(listOf(draftId to "drafts"), composeRepository.syncedDrafts)
+        }
+
+    private fun serverDraftBody(): EmailBody {
+        val summary =
+            EmailSummary(
+                id = "email-1",
+                threadId = "thread-1",
+                mailboxIds = setOf("drafts"),
+                keywords = setOf("\$draft"),
+                size = 100,
+                receivedAt = Instant.ofEpochMilli(NOW),
+                sender = EmailAddress("Alice", "alice@example.com"),
+                recipients = listOf("bob@example.com"),
+                subject = "Project",
+                preview = "Original",
+                hasAttachment = false,
+            )
+        return EmailBody(
+            summary = summary,
+            sentAt = null,
+            from = listOf(EmailAddress("Alice", "alice@example.com")),
+            to = listOf(EmailAddress("Bob", "bob@example.com")),
+            cc = emptyList(),
+            bcc = emptyList(),
+            replyTo = emptyList(),
+            sanitizedHtml = "<p>Original</p>",
+            plainText = "Original",
+            attachments = emptyList(),
+            rawBlobId = null,
+        )
     }
 
     private fun startRequest(): ComposeAction.Start = ComposeAction.Start(

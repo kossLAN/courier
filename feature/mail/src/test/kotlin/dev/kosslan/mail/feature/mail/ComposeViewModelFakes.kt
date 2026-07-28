@@ -44,6 +44,7 @@ internal class FakeComposeRepository(scheduled: List<ScheduledMessage> = emptyLi
     var failSaves: Boolean = false
     var queuedSendCount: Int = 0
     val canceledSubmissions = mutableListOf<String>()
+    val syncedDrafts = mutableListOf<Pair<String, String>>()
 
     override fun observeDrafts(): Flow<List<MailDraft>> = drafts
 
@@ -57,6 +58,15 @@ internal class FakeComposeRepository(scheduled: List<ScheduledMessage> = emptyLi
 
     override suspend fun deleteDraft(id: String): AppResult<Unit> {
         drafts.value = drafts.value.filterNot { it.id == id }
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun syncDraftToServer(
+        draftId: String,
+        draftMailboxId: String,
+    ): AppResult<Unit> {
+        syncedDrafts += draftId to draftMailboxId
+        drafts.value = drafts.value.filterNot { it.id == draftId }
         return AppResult.Success(Unit)
     }
 
@@ -106,7 +116,7 @@ internal class FakeComposeSessionManager(
             identities = FakeIdentityRepository(),
             templates = FakeTemplateRepository(),
         )
-    private val mail = FakeMailRepository()
+    val mail = FakeMailRepository()
 
     override suspend fun connect(credentials: AccountCredentials): AppResult<AccountSummary> =
         error("Not used")
@@ -222,7 +232,9 @@ private class FakeTemplateRepository : TemplateRepository {
     override suspend fun importJson(value: String): AppResult<Int> = AppResult.Success(0)
 }
 
-private class FakeMailRepository : MailRepository {
+internal class FakeMailRepository : MailRepository {
+    var bodies: Map<String, EmailBody> = emptyMap()
+
     override fun observeMailboxes(): Flow<List<Mailbox>> = MutableStateFlow(
         listOf(
             Mailbox(
@@ -231,6 +243,19 @@ private class FakeMailRepository : MailRepository {
                 parentId = null,
                 role = "sent",
                 sortOrder = 0,
+                totalEmails = 0,
+                unreadEmails = 0,
+                totalThreads = 0,
+                unreadThreads = 0,
+                myRights = MailboxRights(),
+                isSubscribed = true,
+            ),
+            Mailbox(
+                id = "drafts",
+                name = "Drafts",
+                parentId = null,
+                role = "drafts",
+                sortOrder = 1,
                 totalEmails = 0,
                 unreadEmails = 0,
                 totalThreads = 0,
@@ -276,7 +301,9 @@ private class FakeMailRepository : MailRepository {
 
     override suspend fun flushPendingMutations(): AppResult<Unit> = AppResult.Success(Unit)
 
-    override suspend fun emailBody(emailId: String): AppResult<EmailBody> = error("Not used")
+    override suspend fun emailBody(emailId: String): AppResult<EmailBody> = bodies[emailId]
+        ?.let { AppResult.Success(it) }
+        ?: AppResult.Failure(AppError.Protocol("Email $emailId is not cached"))
 
     override suspend fun thread(threadId: String): AppResult<EmailThread> = error("Not used")
 

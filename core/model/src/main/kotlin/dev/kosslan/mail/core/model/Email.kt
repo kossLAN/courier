@@ -27,6 +27,10 @@ public data class EmailSummary(
     public val isFlagged: Boolean
         get() = FLAGGED_KEYWORD in keywords
 
+    /** Whether the RFC 8621 `$draft` keyword is present. */
+    public val isDraft: Boolean
+        get() = DRAFT_KEYWORD in keywords
+
     /** Copy with the RFC 8621 `$seen` keyword set or cleared. */
     public fun withSeen(seen: Boolean): EmailSummary = copy(
         keywords = if (seen) keywords + SEEN_KEYWORD else keywords - SEEN_KEYWORD,
@@ -72,3 +76,4 @@ public data class EmailThread(public val id: String, public val emailIds: List<S
 
 private const val SEEN_KEYWORD: String = "\$seen"
 private const val FLAGGED_KEYWORD: String = "\$flagged"
+private const val DRAFT_KEYWORD: String = "\$draft"

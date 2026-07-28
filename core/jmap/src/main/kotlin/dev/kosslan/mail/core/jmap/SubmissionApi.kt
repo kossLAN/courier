@@ -113,6 +113,37 @@ public class SubmissionApi(
         )
     }
 
+    /**
+     * Creates or replaces the server copy of a draft email in one atomic
+     * Email/set, returning the created draft's id. A [replaceEmailId] that no
+     * longer exists is ignored — the previous copy was already removed.
+     */
+    public suspend fun saveDraft(
+        email: OutgoingEmail,
+        draftMailboxId: String,
+        replaceEmailId: String? = null,
+    ): String {
+        val response =
+            client.request {
+                call(
+                    EmailSetMethod,
+                    EmailSetArgs(
+                        accountId = client.accountId,
+                        create =
+                            mapOf(
+                                EMAIL_CREATION_ID to
+                                    email.toCreateJson(draftMailboxId, draft = true),
+                            ),
+                        destroy = replaceEmailId?.let(::listOf),
+                    ),
+                )
+            }
+        response.notCreated[EMAIL_CREATION_ID]?.raiseSubmissionSetError()
+        return checkNotNull(response.created[EMAIL_CREATION_ID]?.id) {
+            "Email/set acknowledged no created draft"
+        }
+    }
+
     /** Lists future pending submissions when FUTURERELEASE is available. */
     public suspend fun listScheduledEmails(): List<ScheduledEmail> = if (client.hasDelayedSend()) {
         val ids =
@@ -218,24 +249,31 @@ private fun EmailSubmissionDto.toScheduledEmail(
 
 private fun String.toInstantOrNull(): Instant? = runCatching { Instant.parse(this) }.getOrNull()
 
-private fun OutgoingEmail.toCreateJson(sentMailboxId: String): JsonObject = buildJsonObject {
-    put("from", from.toAddressArray())
-    put("to", to.toAddressArray())
-    if (cc.isNotEmpty()) put("cc", cc.toAddressArray())
-    if (bcc.isNotEmpty()) put("bcc", bcc.toAddressArray())
-    put("subject", JsonPrimitive(subject))
-    put("mailboxIds", buildJsonObject { put(sentMailboxId, JsonPrimitive(true)) })
-    put("keywords", buildJsonObject { put("\$seen", JsonPrimitive(true)) })
-    putBodies(this@toCreateJson)
-    if (attachments.isNotEmpty()) put("attachments", attachments.toAttachmentArray())
-    inReplyTo?.let { messageId ->
-        put("header:In-Reply-To:asText", JsonPrimitive(messageId))
+private fun OutgoingEmail.toCreateJson(mailboxId: String, draft: Boolean = false): JsonObject =
+    buildJsonObject {
+        put("from", from.toAddressArray())
+        put("to", to.toAddressArray())
+        if (cc.isNotEmpty()) put("cc", cc.toAddressArray())
+        if (bcc.isNotEmpty()) put("bcc", bcc.toAddressArray())
+        put("subject", JsonPrimitive(subject))
+        put("mailboxIds", buildJsonObject { put(mailboxId, JsonPrimitive(true)) })
         put(
-            "header:References:asText",
-            JsonPrimitive(references ?: messageId),
+            "keywords",
+            buildJsonObject {
+                put("\$seen", JsonPrimitive(true))
+                if (draft) put("\$draft", JsonPrimitive(true))
+            },
         )
+        putBodies(this@toCreateJson)
+        if (attachments.isNotEmpty()) put("attachments", attachments.toAttachmentArray())
+        inReplyTo?.let { messageId ->
+            put("header:In-Reply-To:asText", JsonPrimitive(messageId))
+            put(
+                "header:References:asText",
+                JsonPrimitive(references ?: messageId),
+            )
+        }
     }
-}
 
 private fun kotlinx.serialization.json.JsonObjectBuilder.putBodies(email: OutgoingEmail) {
     val values =

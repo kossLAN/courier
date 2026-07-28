@@ -3,10 +3,18 @@ package dev.kosslan.mail.core.data.compose
 import dev.kosslan.mail.core.common.AppError
 import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.common.Clock
+import dev.kosslan.mail.core.data.mail.DownloadedAttachment
+import dev.kosslan.mail.core.data.mail.MailMutationResult
+import dev.kosslan.mail.core.data.mail.MailRepository
 import dev.kosslan.mail.core.model.ComposeBodyFormat
 import dev.kosslan.mail.core.model.DraftAttachment
 import dev.kosslan.mail.core.model.EmailAddress
+import dev.kosslan.mail.core.model.EmailAttachment
+import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailPage
+import dev.kosslan.mail.core.model.EmailThread
 import dev.kosslan.mail.core.model.MailDraft
+import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.SendReceipt
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +68,122 @@ class DefaultComposeRepositoryTest {
 
         assertEquals(AppError.Network("offline"), (result as AppResult.Failure).error)
         assertEquals("blob-1", storage.draft("draft-1")?.attachments?.single()?.blobId)
+    }
+
+    @Test
+    fun `send destroys the origin server draft once the message is out`() = runTest {
+        val storage =
+            FakeDraftStorage(draft(attachment = null).copy(sourceEmailId = "email-9"))
+        val originMail = RecordingMailRepository()
+        val repository =
+            DefaultComposeRepository(
+                accountId = "account-1",
+                storage = storage,
+                remote = FakeSubmissionRemote(),
+                attachmentReader = AttachmentContentReader { AppResult.Success(byteArrayOf(1)) },
+                sendWorkScheduler = FakeSendWorkScheduler(),
+                clock = Clock { NOW },
+                originMail = originMail,
+            )
+
+        val result = repository.sendDraft("draft-1", "sent")
+
+        assertInstanceOf(AppResult.Success::class.java, result)
+        assertEquals(listOf("email-9"), originMail.destroyedIds)
+    }
+
+    @Test
+    fun `failed send keeps the origin server draft`() = runTest {
+        val storage =
+            FakeDraftStorage(draft(attachment = null).copy(sourceEmailId = "email-9"))
+        val originMail = RecordingMailRepository()
+        val repository =
+            DefaultComposeRepository(
+                accountId = "account-1",
+                storage = storage,
+                remote =
+                    FakeSubmissionRemote(
+                        sendError = dev.kosslan.mail.core.jmap.NetworkException("offline"),
+                    ),
+                attachmentReader = AttachmentContentReader { AppResult.Success(byteArrayOf(1)) },
+                sendWorkScheduler = FakeSendWorkScheduler(),
+                clock = Clock { NOW },
+                originMail = originMail,
+            )
+
+        repository.sendDraft("draft-1", "sent")
+
+        assertEquals(emptyList<String>(), originMail.destroyedIds)
+    }
+
+    @Test
+    fun `sync to server replaces the origin draft and drops the local copy`() = runTest {
+        val storage =
+            FakeDraftStorage(draft(attachment = null).copy(sourceEmailId = "email-9"))
+        val remote = FakeSubmissionRemote()
+        val repository =
+            DefaultComposeRepository(
+                accountId = "account-1",
+                storage = storage,
+                remote = remote,
+                attachmentReader = AttachmentContentReader { AppResult.Success(byteArrayOf(1)) },
+                sendWorkScheduler = FakeSendWorkScheduler(),
+                clock = Clock { NOW },
+            )
+
+        val result = repository.syncDraftToServer("draft-1", "drafts")
+
+        assertInstanceOf(AppResult.Success::class.java, result)
+        assertEquals("Subject", remote.savedDraft?.subject)
+        assertEquals("email-9", remote.savedReplaceEmailId)
+        assertNull(storage.draft("draft-1"))
+    }
+
+    @Test
+    fun `failed server sync keeps the durable local draft`() = runTest {
+        val storage = FakeDraftStorage(draft(attachment = null))
+        val remote =
+            FakeSubmissionRemote(
+                sendError = dev.kosslan.mail.core.jmap.NetworkException("offline"),
+            )
+        val repository =
+            DefaultComposeRepository(
+                accountId = "account-1",
+                storage = storage,
+                remote = remote,
+                attachmentReader = AttachmentContentReader { AppResult.Success(byteArrayOf(1)) },
+                sendWorkScheduler = FakeSendWorkScheduler(),
+                clock = Clock { NOW },
+            )
+
+        val result = repository.syncDraftToServer("draft-1", "drafts")
+
+        assertInstanceOf(AppResult.Failure::class.java, result)
+        assertEquals("draft-1", storage.draft("draft-1")?.id)
+    }
+
+    @Test
+    fun `server sync leaves a draft owned by a pending send alone`() = runTest {
+        val storage =
+            FakeDraftStorage(
+                draft(attachment = null).copy(pendingSendAt = Instant.ofEpochMilli(NOW)),
+            )
+        val remote = FakeSubmissionRemote()
+        val repository =
+            DefaultComposeRepository(
+                accountId = "account-1",
+                storage = storage,
+                remote = remote,
+                attachmentReader = AttachmentContentReader { AppResult.Success(byteArrayOf(1)) },
+                sendWorkScheduler = FakeSendWorkScheduler(),
+                clock = Clock { NOW },
+            )
+
+        val result = repository.syncDraftToServer("draft-1", "drafts")
+
+        assertInstanceOf(AppResult.Success::class.java, result)
+        assertNull(remote.savedDraft)
+        assertEquals("draft-1", storage.draft("draft-1")?.id)
     }
 
     @Test
@@ -133,6 +257,8 @@ private class FakeSubmissionRemote(
     private val sendError: dev.kosslan.mail.core.jmap.JmapException? = null,
 ) : SubmissionRemoteDataSource {
     var sentDraft: MailDraft? = null
+    var savedDraft: MailDraft? = null
+    var savedReplaceEmailId: String? = null
 
     override suspend fun upload(bytes: ByteArray, type: String): UploadedBlob =
         UploadedBlob("blob-1", type, bytes.size.toLong())
@@ -147,6 +273,17 @@ private class FakeSubmissionRemote(
         return SendReceipt(false, null, "email-1", "submission-1")
     }
 
+    override suspend fun saveDraft(
+        draft: MailDraft,
+        draftMailboxId: String,
+        replaceEmailId: String?,
+    ): String {
+        sendError?.let { throw it }
+        savedDraft = draft
+        savedReplaceEmailId = replaceEmailId
+        return "server-draft-1"
+    }
+
     override suspend fun scheduled() = emptyList<dev.kosslan.mail.core.model.ScheduledMessage>()
 
     override suspend fun cancelScheduled(submissionId: String) = Unit
@@ -158,6 +295,56 @@ private data class ScheduledWork(
     val sentMailboxId: String,
     val delaySeconds: Long,
 )
+
+private class RecordingMailRepository : MailRepository {
+    val destroyedIds = mutableListOf<String>()
+
+    override suspend fun destroyEmail(emailId: String): AppResult<MailMutationResult> {
+        destroyedIds += emailId
+        return AppResult.Success(MailMutationResult(queued = false))
+    }
+
+    override fun observeMailboxes(): Flow<List<Mailbox>> = error("Not used")
+
+    override suspend fun refreshMailboxes(): AppResult<Unit> = error("Not used")
+
+    override fun observeEmails(mailboxId: String): Flow<EmailPage> = error("Not used")
+
+    override suspend fun refreshEmails(
+        mailboxId: String,
+        position: Int,
+        limit: Int,
+    ): AppResult<Unit> = error("Not used")
+
+    override fun observePendingMutationCount(): Flow<Int> = error("Not used")
+
+    override fun observeIsOnline(): Flow<Boolean> = error("Not used")
+
+    override suspend fun setSeen(emailId: String, seen: Boolean): AppResult<MailMutationResult> =
+        error("Not used")
+
+    override suspend fun setFlagged(
+        emailId: String,
+        flagged: Boolean,
+    ): AppResult<MailMutationResult> = error("Not used")
+
+    override suspend fun moveEmail(
+        emailId: String,
+        targetMailboxIds: Set<String>,
+    ): AppResult<MailMutationResult> = error("Not used")
+
+    override suspend fun undoLastMove(): AppResult<MailMutationResult> = error("Not used")
+
+    override suspend fun flushPendingMutations(): AppResult<Unit> = error("Not used")
+
+    override suspend fun emailBody(emailId: String): AppResult<EmailBody> = error("Not used")
+
+    override suspend fun thread(threadId: String): AppResult<EmailThread> = error("Not used")
+
+    override suspend fun downloadAttachment(
+        attachment: EmailAttachment,
+    ): AppResult<DownloadedAttachment> = error("Not used")
+}
 
 private class FakeSendWorkScheduler : SendWorkScheduler {
     var scheduled: ScheduledWork? = null

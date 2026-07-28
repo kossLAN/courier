@@ -19,6 +19,8 @@ internal interface SubmissionRemoteDataSource {
 
     suspend fun send(draft: MailDraft, sentMailboxId: String, holdForSeconds: Double?): SendReceipt
 
+    suspend fun saveDraft(draft: MailDraft, draftMailboxId: String, replaceEmailId: String?): String
+
     suspend fun scheduled(): List<ScheduledMessage>
 
     suspend fun cancelScheduled(submissionId: String)
@@ -32,6 +34,12 @@ internal object UnavailableSubmissionRemoteDataSource : SubmissionRemoteDataSour
         sentMailboxId: String,
         holdForSeconds: Double?,
     ): SendReceipt = unavailable()
+
+    override suspend fun saveDraft(
+        draft: MailDraft,
+        draftMailboxId: String,
+        replaceEmailId: String?,
+    ): String = unavailable()
 
     override suspend fun scheduled(): List<ScheduledMessage> = unavailable()
 
@@ -69,6 +77,16 @@ internal class JmapSubmissionRemoteDataSource(
             submissionId = result.emailSubmissionId,
         )
     }
+
+    override suspend fun saveDraft(
+        draft: MailDraft,
+        draftMailboxId: String,
+        replaceEmailId: String?,
+    ): String = api.saveDraft(
+        email = draft.toOutgoingEmail(),
+        draftMailboxId = draftMailboxId,
+        replaceEmailId = replaceEmailId,
+    )
 
     override suspend fun scheduled(): List<ScheduledMessage> =
         api.listScheduledEmails().map { scheduled ->

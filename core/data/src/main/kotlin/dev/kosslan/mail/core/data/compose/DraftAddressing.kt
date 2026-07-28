@@ -8,6 +8,7 @@ import dev.kosslan.mail.core.model.MailIdentity
 internal data class DraftAddressing(
     val to: List<EmailAddress> = emptyList(),
     val cc: List<EmailAddress> = emptyList(),
+    val bcc: List<EmailAddress> = emptyList(),
 )
 
 internal fun addressing(
@@ -17,6 +18,9 @@ internal fun addressing(
 ): DraftAddressing = when {
     source == null || mode == ComposeMode.NEW || mode == ComposeMode.FORWARD ->
         DraftAddressing()
+
+    mode == ComposeMode.DRAFT ->
+        DraftAddressing(to = source.to, cc = source.cc, bcc = source.bcc)
 
     mode == ComposeMode.REPLY ->
         DraftAddressing(to = source.replyTargets())

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.kosslan.mail.core.model.ComposeMode
 
 @Composable
 internal fun MailScreen(
@@ -105,7 +106,20 @@ private fun MailPrimaryContent(
                 onOpenMailboxes = onOpenMailboxes,
                 onRefresh = { onAction(MailAction.Refresh) },
                 onLoadMore = { onAction(MailAction.LoadMore) },
-                onEmailSelect = { onAction(MailAction.EmailSelected(it)) },
+                onEmailSelect = { email ->
+                    // A draft email resumes editing instead of opening the
+                    // read-only conversation.
+                    if (email.isDraft) {
+                        onCompose(
+                            ComposeRequest(
+                                mode = ComposeMode.DRAFT,
+                                sourceEmailId = email.id,
+                            ),
+                        )
+                    } else {
+                        onAction(MailAction.EmailSelected(email))
+                    }
+                },
                 onFlagChange = { email, flagged ->
                     onAction(MailAction.FlagChanged(email, flagged))
                 },

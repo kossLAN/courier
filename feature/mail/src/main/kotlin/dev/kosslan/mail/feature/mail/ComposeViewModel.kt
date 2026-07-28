@@ -48,11 +48,15 @@ public class ComposeViewModel @Inject internal constructor(
     private var suggestionJob: Job? = null
     private var startJob: Job? = null
     private var activeRequestId: String? = null
+    private var draftEdited = false
 
     internal val state: StateFlow<ComposeUiState> = mutableState.asStateFlow()
     internal val effects: Flow<ComposeEffect> = effectChannel.receiveAsFlow()
 
     internal fun onAction(action: ComposeAction) {
+        if (handleChromeAction(action)) {
+            return
+        }
         when (action) {
             is ComposeAction.Start -> start(action)
 
@@ -87,6 +91,14 @@ public class ComposeViewModel @Inject internal constructor(
                     repositories?.drafts?.cancelUndoSend(action.draftId)
                 }
 
+            ComposeAction.EditorClosed -> persistOnClose()
+
+            else -> Unit
+        }
+    }
+
+    private fun handleChromeAction(action: ComposeAction): Boolean {
+        when (action) {
             ComposeAction.ToggleCcBcc ->
                 mutableState.update { it.copy(showCcBcc = !it.showCcBcc) }
 
@@ -98,7 +110,10 @@ public class ComposeViewModel @Inject internal constructor(
                 }
 
             ComposeAction.DismissError -> mutableState.update { it.copy(error = null) }
+
+            else -> return false
         }
+        return true
     }
 
     private fun updateRecipients(action: ComposeAction) {
@@ -178,6 +193,7 @@ public class ComposeViewModel @Inject internal constructor(
     private fun start(action: ComposeAction.Start) {
         if (activeRequestId == action.request.instanceId) return
         activeRequestId = action.request.instanceId
+        draftEdited = false
         autosaveJob?.cancel()
         identityJob?.cancel()
         templateJob?.cancel()
@@ -206,32 +222,43 @@ public class ComposeViewModel @Inject internal constructor(
             viewModelScope.launch {
                 launch { contactRepository?.refresh() }
                 active.identities.refresh()
-                val restored = action.request.draftId?.let { active.drafts.draft(it) }
-                val identities = active.identities.identities.first()
-                val identity = identities.defaultIdentity(accountEmail(action.accountId))
-                val draft =
-                    restored
-                        ?: ComposeDraftFactory.create(
-                            id = UUID.randomUUID().toString(),
-                            mode = action.request.mode,
-                            source = action.request.source,
-                            identity = identity,
-                            now = now,
-                            options =
-                                ComposeDraftOptions(
-                                    locale = Locale.getDefault(),
-                                    unknownSenderLabel = action.unknownSenderLabel,
-                                ),
-                        )
-                val saveResult = active.drafts.saveDraft(draft)
-                mutableState.value =
-                    draft
-                        .toUiState(action.accountId, state.value)
-                        .copy(
-                            identities = identities,
-                            error = saveResult.composeFailureError(),
-                        )
+                loadInitialDraft(action, active)
             }
+    }
+
+    private suspend fun loadInitialDraft(
+        action: ComposeAction.Start,
+        active: ComposeRepositories,
+    ) {
+        val restored = action.request.draftId?.let { active.drafts.draft(it) }
+        val sourceResult =
+            action.request.sourceEmailId
+                ?.takeIf { restored == null }
+                ?.let { mailRepository?.emailBody(it) }
+        val identities = active.identities.identities.first()
+        val identity = identities.defaultIdentity(accountEmail(action.accountId))
+        val draft =
+            restored
+                ?: ComposeDraftFactory.create(
+                    id = UUID.randomUUID().toString(),
+                    mode = action.request.mode,
+                    source = (sourceResult as? AppResult.Success)?.value ?: action.request.source,
+                    identity = identity,
+                    now = now,
+                    options =
+                        ComposeDraftOptions(
+                            locale = Locale.getDefault(),
+                            unknownSenderLabel = action.unknownSenderLabel,
+                        ),
+                )
+        val saveResult = active.drafts.saveDraft(draft)
+        mutableState.value =
+            draft
+                .toUiState(action.accountId, state.value)
+                .copy(
+                    identities = identities,
+                    error = saveResult.composeFailureError() ?: sourceResult?.composeFailureError(),
+                )
     }
 
     private suspend fun accountEmail(accountId: String): String? = accountSessionManager.accounts
@@ -312,9 +339,35 @@ public class ComposeViewModel @Inject internal constructor(
         }
     }
 
+    /**
+     * Closing the editor makes the server Drafts mailbox the draft's one
+     * canonical home: an edited draft replaces the server copy it continues,
+     * while an untouched editor leaves no local litter behind. An upload
+     * failure keeps the durable local draft for a later retry, and a draft
+     * already consumed or scheduled by a send is left alone.
+     */
+    private fun persistOnClose() {
+        val active = repositories?.drafts ?: return
+        val draft = state.value.draft ?: return
+        val edited = draftEdited
+        autosaveJob?.cancel()
+        viewModelScope.launch {
+            val stored = active.draft(draft.id)
+            if (stored == null || stored.pendingSendAt != null) return@launch
+            if (!edited) {
+                active.deleteDraft(draft.id)
+                return@launch
+            }
+            active.saveDraft(draft)
+            val draftMailboxId = mailRepository.draftsMailboxId() ?: return@launch
+            active.syncDraftToServer(draft.id, draftMailboxId)
+        }
+    }
+
     private fun editDraft(transform: (MailDraft) -> MailDraft) {
         val current = state.value.draft ?: return
         val updated = transform(current).copy(updatedAt = now)
+        draftEdited = true
         mutableState.update { it.copy(draft = updated, isSaving = true, error = null) }
         autosaveJob?.cancel()
         autosaveJob =

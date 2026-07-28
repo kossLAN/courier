@@ -28,7 +28,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FileNodeEntity::class,
         FileQuotaEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 @Suppress("TooManyFunctions") // Room requires one abstract accessor for every focused DAO.
@@ -70,6 +70,7 @@ internal abstract class MailDatabase : RoomDatabase() {
                 MIGRATION_5_6,
                 MIGRATION_6_7,
                 MIGRATION_7_8,
+                MIGRATION_8_9,
             )
             .build()
 
@@ -78,6 +79,13 @@ internal abstract class MailDatabase : RoomDatabase() {
             .build()
     }
 }
+
+internal val MIGRATION_8_9: Migration =
+    object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `drafts` ADD COLUMN `sourceEmailId` TEXT")
+        }
+    }
 
 internal val MIGRATION_7_8: Migration =
     object : Migration(7, 8) {

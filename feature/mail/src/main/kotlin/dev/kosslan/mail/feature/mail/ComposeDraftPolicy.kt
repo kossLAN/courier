@@ -1,14 +1,11 @@
 package dev.kosslan.mail.feature.mail
 
 import dev.kosslan.mail.core.common.AppResult
-import dev.kosslan.mail.core.data.mail.MailRepository
 import dev.kosslan.mail.core.model.ComposeBodyFormat
 import dev.kosslan.mail.core.model.ContactSuggestion
 import dev.kosslan.mail.core.model.EmailAddress
 import dev.kosslan.mail.core.model.MailDraft
 import dev.kosslan.mail.core.model.MailIdentity
-import dev.kosslan.mail.core.model.Mailbox
-import kotlinx.coroutines.flow.first
 
 internal fun MailDraft.toUiState(accountId: String, previous: ComposeUiState): ComposeUiState =
     previous.copy(
@@ -63,18 +60,6 @@ internal fun List<MailIdentity>.defaultIdentity(accountEmail: String?): MailIden
     ?.let { email -> firstOrNull { it.email.equals(email, ignoreCase = true) } }
     ?: firstOrNull()
 
-internal suspend fun MailRepository?.sentMailboxId(): String? {
-    var mailboxes = this?.observeMailboxes()?.first().orEmpty()
-    if (mailboxes.none { it.hasSentRole() }) {
-        this?.refreshMailboxes()
-        mailboxes = this?.observeMailboxes()?.first().orEmpty()
-    }
-    return mailboxes.firstOrNull { mailbox -> mailbox.hasSentRole() }?.id
-}
-
-// Server roles are matched case-insensitively everywhere else in the app.
-private fun Mailbox.hasSentRole(): Boolean = role?.equals(SENT_ROLE, ignoreCase = true) == true
-
 internal fun MailDraft.validationError(sentMailboxId: String?): ComposeError? = when {
     to.isEmpty() && cc.isEmpty() && bcc.isEmpty() -> ComposeError.RECIPIENT
     identityId == null -> ComposeError.IDENTITY
@@ -84,5 +69,3 @@ internal fun MailDraft.validationError(sentMailboxId: String?): ComposeError? = 
 
 internal fun AppResult<*>.composeFailureError(): ComposeError? =
     (this as? AppResult.Failure)?.error?.toComposeError()
-
-private const val SENT_ROLE = "sent"

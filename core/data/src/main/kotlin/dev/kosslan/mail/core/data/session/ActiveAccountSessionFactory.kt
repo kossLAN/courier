@@ -13,6 +13,7 @@ import dev.kosslan.mail.core.data.files.DatabaseFileStorage
 import dev.kosslan.mail.core.data.files.DefaultFileRepository
 import dev.kosslan.mail.core.data.filter.DefaultFilterRepository
 import dev.kosslan.mail.core.data.mail.DefaultMailRepository
+import dev.kosslan.mail.core.data.mail.MailRepository
 import dev.kosslan.mail.core.data.outbox.DatabaseOutboxStorage
 import dev.kosslan.mail.core.data.outbox.EmailOutbox
 import dev.kosslan.mail.core.data.outbox.RemoteMutationExecutor
@@ -66,8 +67,8 @@ internal class ActiveAccountSessionFactory(private val runtime: SessionRuntimeDe
         account: AccountSummary,
         store: AccountMailStore,
         outbox: EmailOutbox,
-    ): ActiveRepositories = ActiveRepositories(
-        mail =
+    ): ActiveRepositories {
+        val mail =
             DefaultMailRepository(
                 store = store,
                 remote = resources.client.mailRemoteDataSource,
@@ -76,54 +77,58 @@ internal class ActiveAccountSessionFactory(private val runtime: SessionRuntimeDe
                 connectivity = runtime.connectivity,
                 accountId = account.id,
                 blobCache = runtime.blobCache,
-            ),
-        compose = resources.client.createComposeRepositories(account.id, store),
-        calendar =
-            createCalendarRepository(
-                localAccountId = account.id,
-                organizerEmail = account.email,
-                store = store,
-                resources = resources,
-            ),
-        contacts =
-            if (resources.client.supportsContacts) {
-                DefaultContactRepository(
-                    storage = DatabaseContactStorage(store),
-                    remote = resources.client.contactRemoteDataSource,
-                )
-            } else {
-                null
-            },
-        files =
-            if (resources.client.supportsFiles) {
-                DefaultFileRepository(
-                    storage = DatabaseFileStorage(store),
-                    remote = resources.client.fileRemoteDataSource,
-                    contentReader = runtime.attachmentContentReader,
-                )
-            } else {
-                null
-            },
-        filters =
-            if (resources.client.supportsFilters || resources.client.supportsVacation) {
-                DefaultFilterRepository(resources.client.filterRemoteDataSource)
-            } else {
-                null
-            },
-        security =
-            if (resources.client.supportsAccountSecurity) {
-                DefaultAccountSecurityRepository(
-                    remote = resources.client.accountSecurityRemoteDataSource,
-                    persistPassword = resources.client::replacePassword,
-                )
-            } else {
-                null
-            },
-    )
+            )
+        return ActiveRepositories(
+            mail = mail,
+            compose = resources.client.createComposeRepositories(account.id, store, mail),
+            calendar =
+                createCalendarRepository(
+                    localAccountId = account.id,
+                    organizerEmail = account.email,
+                    store = store,
+                    resources = resources,
+                ),
+            contacts =
+                if (resources.client.supportsContacts) {
+                    DefaultContactRepository(
+                        storage = DatabaseContactStorage(store),
+                        remote = resources.client.contactRemoteDataSource,
+                    )
+                } else {
+                    null
+                },
+            files =
+                if (resources.client.supportsFiles) {
+                    DefaultFileRepository(
+                        storage = DatabaseFileStorage(store),
+                        remote = resources.client.fileRemoteDataSource,
+                        contentReader = runtime.attachmentContentReader,
+                    )
+                } else {
+                    null
+                },
+            filters =
+                if (resources.client.supportsFilters || resources.client.supportsVacation) {
+                    DefaultFilterRepository(resources.client.filterRemoteDataSource)
+                } else {
+                    null
+                },
+            security =
+                if (resources.client.supportsAccountSecurity) {
+                    DefaultAccountSecurityRepository(
+                        remote = resources.client.accountSecurityRemoteDataSource,
+                        persistPassword = resources.client::replacePassword,
+                    )
+                } else {
+                    null
+                },
+        )
+    }
 
     private fun SessionClient.createComposeRepositories(
         accountId: String,
         store: AccountMailStore,
+        originMail: MailRepository,
     ): ComposeRepositories = ComposeRepositories(
         drafts =
             DefaultComposeRepository(
@@ -133,6 +138,7 @@ internal class ActiveAccountSessionFactory(private val runtime: SessionRuntimeDe
                 attachmentReader = runtime.attachmentContentReader,
                 sendWorkScheduler = runtime.sendWorkScheduler,
                 clock = runtime.clock,
+                originMail = originMail,
             ),
         identities =
             DefaultIdentityRepository(

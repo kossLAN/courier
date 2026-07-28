@@ -26,6 +26,7 @@ internal data class DraftEntity(
     val attachmentsJson: String,
     val inReplyTo: String?,
     val referenceHeader: String?,
+    val sourceEmailId: String?,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
     val pendingSendAtEpochMillis: Long?,

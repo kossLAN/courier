@@ -75,12 +75,7 @@ public fun MailRoute(
         onDeepLinkConsume = onDeepLinkConsume,
     )
     MailPlatformEffects(effects = viewModel.effects, onAction = viewModel::onAction)
-    LaunchedEffect(undoDraftId) {
-        if (undoDraftId != null) {
-            delay(UNDO_SEND_SNACKBAR_MILLIS)
-            undoDraftId = null
-        }
-    }
+    UndoSendDismissEffect(undoDraftId) { undoDraftId = null }
     MailSurfaceHost(
         surface =
             when {
@@ -94,7 +89,10 @@ public fun MailRoute(
         composeState = composeState,
         composeEffects = composeViewModel.effects,
         onComposeAction = composeViewModel::onAction,
-        onCloseCompose = { composeRequest = null },
+        onCloseCompose = {
+            composeViewModel.onAction(ComposeAction.EditorClosed)
+            composeRequest = null
+        },
         onQueue = { undoDraftId = it },
         onScheduledBack = { showScheduled = false },
         onDraftsBack = { showDrafts = false },
@@ -109,6 +107,18 @@ public fun MailRoute(
         accountMailboxes = directory.accountMailboxes.including(accountId, state.mailboxes),
         navigation = navigation,
     )
+}
+
+/** Auto-dismisses the undo-send snackbar once its window has passed. */
+@Composable
+private fun UndoSendDismissEffect(undoDraftId: String?, onExpire: () -> Unit) {
+    val currentOnExpire by rememberUpdatedState(onExpire)
+    LaunchedEffect(undoDraftId) {
+        if (undoDraftId != null) {
+            delay(UNDO_SEND_SNACKBAR_MILLIS)
+            currentOnExpire()
+        }
+    }
 }
 
 /**

@@ -7,6 +7,7 @@ import dev.kosslan.mail.core.model.SendReceipt
 import kotlinx.coroutines.flow.Flow
 
 /** Process-death-safe draft editing and outgoing submission operations. */
+@Suppress("TooManyFunctions") // Cohesive draft lifecycle: edit, sync, send, schedule.
 public interface ComposeRepository {
     /** Observes local drafts in most-recently-edited order. */
     public fun observeDrafts(): Flow<List<MailDraft>>
@@ -19,6 +20,14 @@ public interface ComposeRepository {
 
     /** Permanently removes one local draft. */
     public suspend fun deleteDraft(id: String): AppResult<Unit>
+
+    /**
+     * Uploads the draft into the server Drafts mailbox — replacing the server
+     * copy it continues, if any — and drops the local copy on success, making
+     * the server draft the single canonical version. Drafts owned by a pending
+     * send are left untouched.
+     */
+    public suspend fun syncDraftToServer(draftId: String, draftMailboxId: String): AppResult<Unit>
 
     /** Uploads pending attachments, submits the message, and removes the draft on success. */
     public suspend fun sendDraft(

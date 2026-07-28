@@ -59,6 +59,49 @@ class ComposeDraftFactoryTest {
         assertEquals("blob-1", draft.attachments.single().blobId)
         assertTrue(draft.htmlBody.orEmpty().contains("Forwarded message"))
     }
+
+    @Test
+    fun `draft mode carries the saved draft over verbatim`() {
+        val draft =
+            ComposeDraftFactory.create(
+                id = "draft-1",
+                mode = ComposeMode.DRAFT,
+                source = source(),
+                identity = identity(),
+                now = NOW,
+            )
+
+        assertEquals("Project", draft.subject)
+        assertEquals(
+            listOf("alice@example.com", "other@example.com"),
+            draft.to.map(EmailAddress::email),
+        )
+        assertEquals(
+            listOf("alice@example.com", "copy@example.com"),
+            draft.cc.map(EmailAddress::email),
+        )
+        assertEquals("<p>Original</p>", draft.htmlBody)
+        assertEquals("sender@example.com", draft.from?.email)
+        assertEquals("blob-1", draft.attachments.single().blobId)
+        assertEquals("<message-0@example.com>", draft.references)
+        assertEquals(null, draft.inReplyTo)
+        assertEquals("email-1", draft.sourceEmailId)
+    }
+
+    @Test
+    fun `draft mode falls back to safe html for plain text drafts`() {
+        val draft =
+            ComposeDraftFactory.create(
+                id = "draft-1",
+                mode = ComposeMode.DRAFT,
+                source = source().copy(sanitizedHtml = null, plainText = "Line <one>"),
+                identity = identity(),
+                now = NOW,
+            )
+
+        assertTrue(draft.htmlBody.orEmpty().contains("Line &lt;one&gt;"))
+        assertEquals("Line <one>", draft.textBody)
+    }
 }
 
 private fun identity(): MailIdentity = MailIdentity(
