@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/mail_application_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Mail">
@@ -43,11 +43,6 @@
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -69,6 +64,38 @@
                     android:scheme="couriermobile" />
             </intent-filter>
         </activity>
+
+        <!--
+            The launcher entry lives on aliases rather than MainActivity so the app-icon
+            preference can enable exactly one of them at runtime; a component can only be
+            toggled if it is not the activity itself. Exactly one alias must stay enabled or
+            the app disappears from the launcher. Renaming an alias orphans pinned shortcuts.
+        -->
+        <activity-alias
+            android:name=".LauncherOrange"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/mail_application_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherWhite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_white"
+            android:label="@string/mail_application_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".MailMessagingService"

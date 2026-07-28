@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Same geometry as ic_launcher_foreground with the palette inverted, so the satchel still
+         carries the icon once the orange field is gone. -->
+    <group
+        android:pivotX="512"
+        android:pivotY="483"
+        android:scaleX="0.8"
+        android:scaleY="0.8"
+        android:translateY="29">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M386,358V308C386,235 445,176 518,176C591,176 650,235 650,308V358"
+            android:strokeWidth="56"
+            android:strokeColor="#D9530D"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#C74608"
+            android:pathData="M334,344H690A132,132 0 0 1 822,476V686A132,132 0 0 1 690,818H334A132,132 0 0 1 202,686V476A132,132 0 0 1 334,344Z" />
+        <path
+            android:fillColor="#D9530D"
+            android:pathData="M334,320H690A132,132 0 0 1 822,452V642A132,132 0 0 1 690,774H334A132,132 0 0 1 202,642V452A132,132 0 0 1 334,320Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M226,404L512,620L798,404"
+            android:strokeWidth="34"
+            android:strokeColor="#FFF3DC"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFF3DC"
+            android:pathData="M474,620a38,38 0 1,0 76,0a38,38 0 1,0 -76,0Z" />
+    </group>
+</vector>

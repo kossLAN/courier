@@ -2,6 +2,7 @@ package dev.kosslan.mail.feature.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import dev.kosslan.mail.core.model.AppIcon
 import dev.kosslan.mail.core.model.AppSettings
 import dev.kosslan.mail.core.model.ThemeMode
 
@@ -77,6 +78,7 @@ internal fun AppearanceSettingsPane(
     onApply: (SettingsMutation) -> Unit,
     hasError: Boolean = false,
     onDismissError: () -> Unit = {},
+    onAppIconChange: (AppIcon) -> Unit = {},
 ) {
     val current = settings.appearance
     PreferencePaneScaffold(
@@ -110,7 +112,25 @@ internal fun AppearanceSettingsPane(
                 },
             )
         }
+        PreferenceSection(stringResource(R.string.settings_section_app_icon)) {
+            AppIconChoice(current.appIcon, onAppIconChange)
+        }
     }
+}
+
+@Composable
+private fun AppIconChoice(selected: AppIcon, onAppIconChange: (AppIcon) -> Unit) {
+    val icons = AppIcon.entries
+    PreferenceChoice(
+        title = stringResource(R.string.settings_app_icon_background),
+        options =
+            listOf(
+                stringResource(R.string.settings_app_icon_orange),
+                stringResource(R.string.settings_app_icon_white),
+            ),
+        selectedIndex = icons.indexOf(selected),
+        onSelect = { index -> onAppIconChange(icons[index]) },
+    )
 }
 
 @Composable

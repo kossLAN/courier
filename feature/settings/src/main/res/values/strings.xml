@@ -70,6 +70,12 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_system">Use system setting</string>
     <string name="settings_email_always_light">Always show email bodies in light mode</string>
+    <!-- New copy: no locale catalog carries these yet, and locale files are only ever written
+         by :tools:l10n. The suppressions come off with the next import. -->
+    <string name="settings_section_app_icon" tools:ignore="MissingTranslation">App icon</string>
+    <string name="settings_app_icon_background" tools:ignore="MissingTranslation">Background</string>
+    <string name="settings_app_icon_orange" tools:ignore="MissingTranslation">Orange</string>
+    <string name="settings_app_icon_white" tools:ignore="MissingTranslation">White</string>
     <string name="settings_section_mail">Mail</string>
     <string name="settings_email_notifications">Email notifications</string>
     <string name="settings_section_message_list">Message list</string>

@@ -3,6 +3,7 @@ package dev.kosslan.mail.feature.settings
 import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.data.settings.SettingsRepository
 import dev.kosslan.mail.core.model.AccountSettingsOverrides
+import dev.kosslan.mail.core.model.AppIcon
 import dev.kosslan.mail.core.model.AppSettings
 import dev.kosslan.mail.core.model.AppearanceSettings
 import dev.kosslan.mail.core.model.CalendarSettings
@@ -127,6 +128,21 @@ class PreferenceSettingsViewModelTest {
             assertEquals("ja", repository.global.value.general.languageTag)
             assertEquals(PreferenceSettingsEffect.ApplyLanguage("ja"), effect.await())
         }
+
+    // Swapping the launcher alias before the write lands would leave the home screen
+    // advertising an icon the settings do not agree with.
+    @Test
+    fun `app icon is persisted before requesting the launcher alias swap`() = runTest(dispatcher) {
+        val repository = FakeSettingsRepository()
+        val viewModel = PreferenceSettingsViewModel(repository)
+        val effect = async { viewModel.effects.first() }
+
+        viewModel.onAction(PreferenceSettingsAction.AppIconChanged(AppIcon.WHITE))
+        advanceUntilIdle()
+
+        assertEquals(AppIcon.WHITE, repository.global.value.appearance.appIcon)
+        assertEquals(PreferenceSettingsEffect.ApplyAppIcon(AppIcon.WHITE), effect.await())
+    }
 }
 
 private class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRepository {

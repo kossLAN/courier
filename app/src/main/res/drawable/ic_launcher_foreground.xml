@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Artwork is authored on a full-bleed 1024 canvas (see courier-icon.svg); this group
+         scales it down into the 72dp safe zone of the 108dp adaptive icon. -->
+    <group
+        android:pivotX="512"
+        android:pivotY="483"
+        android:scaleX="0.8"
+        android:scaleY="0.8"
+        android:translateY="29">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M386,358V308C386,235 445,176 518,176C591,176 650,235 650,308V358"
+            android:strokeWidth="56"
+            android:strokeColor="#FFF3DC"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#F5A11A"
+            android:pathData="M334,344H690A132,132 0 0 1 822,476V686A132,132 0 0 1 690,818H334A132,132 0 0 1 202,686V476A132,132 0 0 1 334,344Z" />
+        <path
+            android:fillColor="#FFF3DC"
+            android:pathData="M334,320H690A132,132 0 0 1 822,452V642A132,132 0 0 1 690,774H334A132,132 0 0 1 202,642V452A132,132 0 0 1 334,320Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M226,404L512,620L798,404"
+            android:strokeWidth="34"
+            android:strokeColor="#52233F"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#52233F"
+            android:pathData="M474,620a38,38 0 1,0 76,0a38,38 0 1,0 -76,0Z" />
+    </group>
+</vector>

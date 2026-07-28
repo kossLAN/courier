@@ -6,20 +6,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kosslan.mail.core.model.AppIcon
 
-/** Hosts the settings hub and persisted preference panes. */
+/**
+ * Hosts the settings hub and persisted preference panes.
+ *
+ * [onAppIconChange] is supplied by the application module because swapping the launcher icon
+ * means toggling activity aliases that only `app` declares.
+ */
 @Composable
 public fun SettingsRoute(
     accountId: String,
     onBack: () -> Unit,
     onAddAccount: () -> Unit = {},
+    onAppIconChange: (AppIcon) -> Unit = {},
     preferenceViewModel: PreferenceSettingsViewModel = hiltViewModel(),
 ) {
     var pane by remember { mutableStateOf<SettingsPane?>(null) }
     val preferenceState by preferenceViewModel.state.collectAsStateWithLifecycle()
+    // The effect collector outlives recomposition; keying it on the callback would drop
+    // in-flight effects every time the caller passes a fresh lambda.
+    val applyAppIcon by rememberUpdatedState(onAppIconChange)
 
     BackHandler { if (pane == null) onBack() else pane = null }
     LaunchedEffect(accountId) {
@@ -30,6 +41,8 @@ public fun SettingsRoute(
             when (effect) {
                 is PreferenceSettingsEffect.ApplyLanguage ->
                     AppLocaleController.apply(effect.languageTag)
+
+                is PreferenceSettingsEffect.ApplyAppIcon -> applyAppIcon(effect.icon)
             }
         }
     }
@@ -89,7 +102,16 @@ private fun PreferenceSettingsPane(
             CalendarSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
 
         SettingsPane.APPEARANCE ->
-            AppearanceSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)
+            AppearanceSettingsPane(
+                settings = state.settings,
+                onBack = onBack,
+                onApply = apply,
+                hasError = state.hasError,
+                onDismissError = dismissError,
+                onAppIconChange = {
+                    onAction(PreferenceSettingsAction.AppIconChanged(it))
+                },
+            )
 
         SettingsPane.LAYOUT ->
             LayoutSettingsPane(state.settings, onBack, apply, state.hasError, dismissError)

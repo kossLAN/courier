@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.data.settings.SettingsRepository
 import dev.kosslan.mail.core.model.AccountSettingsOverrides
+import dev.kosslan.mail.core.model.AppIcon
 import dev.kosslan.mail.core.model.AppSettings
 import dev.kosslan.mail.core.model.AppearanceSettings
 import dev.kosslan.mail.core.model.ArchiveSettings
@@ -45,11 +46,15 @@ internal sealed interface PreferenceSettingsAction {
 
     data class LanguageChanged(val languageTag: String?) : PreferenceSettingsAction
 
+    data class AppIconChanged(val icon: AppIcon) : PreferenceSettingsAction
+
     data object DismissError : PreferenceSettingsAction
 }
 
 internal sealed interface PreferenceSettingsEffect {
     data class ApplyLanguage(val languageTag: String?) : PreferenceSettingsEffect
+
+    data class ApplyAppIcon(val icon: AppIcon) : PreferenceSettingsEffect
 }
 
 internal sealed interface SettingsMutation {
@@ -96,6 +101,8 @@ public class PreferenceSettingsViewModel @Inject internal constructor(
             is PreferenceSettingsAction.Apply -> apply(action.mutation)
 
             is PreferenceSettingsAction.LanguageChanged -> changeLanguage(action.languageTag)
+
+            is PreferenceSettingsAction.AppIconChanged -> changeAppIcon(action.icon)
 
             PreferenceSettingsAction.DismissError ->
                 mutableState.update { it.copy(hasError = false) }
@@ -152,6 +159,23 @@ public class PreferenceSettingsViewModel @Inject internal constructor(
 
                 is AppResult.Success ->
                     effectChannel.send(PreferenceSettingsEffect.ApplyLanguage(languageTag))
+            }
+        }
+    }
+
+    // The launcher alias is only swapped once the choice is durably stored, so a failed
+    // write cannot leave the home screen showing an icon the settings no longer claim.
+    private fun changeAppIcon(icon: AppIcon) {
+        viewModelScope.launch {
+            when (
+                repository.update { settings ->
+                    settings.copy(appearance = settings.appearance.copy(appIcon = icon))
+                }
+            ) {
+                is AppResult.Failure -> mutableState.update { it.copy(hasError = true) }
+
+                is AppResult.Success ->
+                    effectChannel.send(PreferenceSettingsEffect.ApplyAppIcon(icon))
             }
         }
     }

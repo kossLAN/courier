@@ -16,6 +16,7 @@ public data class PrivacySettings(
 @Serializable
 public data class AppearanceSettings(
     public val theme: ThemeMode = ThemeMode.SYSTEM,
+    public val appIcon: AppIcon = AppIcon.ORANGE,
     public val fontSize: FontSize = FontSize.MEDIUM,
     public val density: DisplayDensity = DisplayDensity.REGULAR,
     public val showToolbarLabels: Boolean = true,

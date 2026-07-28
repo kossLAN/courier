@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title desc">
+  <title id="title">Courier</title>
+  <desc id="desc">A cream courier satchel with an envelope flap on an orange rounded square.</desc>
+  <rect width="1024" height="1024" rx="224" fill="#D9530D"/>
+  <path d="M0,690C178,615 332,620 493,698c188,91 342,98 531,3v99c0,124 -100,224 -224,224H224C100,1024 0,924 0,800Z" fill="#C74608"/>
+  <path d="M386,358V308C386,235 445,176 518,176C591,176 650,235 650,308V358" fill="none" stroke="#FFF3DC" stroke-width="56" stroke-linecap="round"/>
+  <rect x="202" y="344" width="620" height="474" rx="132" fill="#F5A11A"/>
+  <rect x="202" y="320" width="620" height="454" rx="132" fill="#FFF3DC"/>
+  <path d="M226,404L512,620L798,404" fill="none" stroke="#52233F" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="620" r="38" fill="#52233F"/>
+</svg>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Themed icon layer: the same artwork as ic_launcher_foreground, drawn as line art so it
+         still reads once the system flattens it to a single tint. -->
+    <group
+        android:pivotX="512"
+        android:pivotY="483"
+        android:scaleX="0.8"
+        android:scaleY="0.8"
+        android:translateY="29">
+        <!-- Stops inside the bag outline with a flat cap: the filled variants hide the handle
+             ends behind the bag, and round caps here would leave two stubs in mid-air. -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M386,336V308C386,235 445,176 518,176C591,176 650,235 650,308V336"
+            android:strokeWidth="56"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M334,320H690A132,132 0 0 1 822,452V642A132,132 0 0 1 690,774H334A132,132 0 0 1 202,642V452A132,132 0 0 1 334,320Z"
+            android:strokeWidth="48"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M250,428L512,626L774,428"
+            android:strokeWidth="42"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

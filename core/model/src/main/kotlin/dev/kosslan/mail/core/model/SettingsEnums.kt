@@ -28,6 +28,16 @@ public enum class ThemeMode {
     SYSTEM,
 }
 
+/** Launcher icon artwork selection. */
+@Serializable
+public enum class AppIcon {
+    /** Cream satchel on the orange field. */
+    ORANGE,
+
+    /** Orange satchel on a white field. */
+    WHITE,
+}
+
 /** User-selected application text scale. */
 @Serializable
 public enum class FontSize {
