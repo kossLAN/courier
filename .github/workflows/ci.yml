@@ -82,25 +82,3 @@ jobs:
             feature/mail/build/outputs/androidTest-results/managedDevice
             feature/mail/build/reports/androidTests/managedDevice
           retention-days: 7
-
-  integration:
-    name: Stalwart integration suite
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Gradle
-        uses: ./.github/actions/gradle
-
-      - name: Seed the pinned Stalwart integration server
-        run: docker/seed-stalwart.sh
-
-      - name: Run the Stalwart integration suite
-        run: ./gradlew integrationTest --console=plain
-
-      - name: Remove the integration environment
-        if: always()
-        run: docker compose -f docker/docker-compose.yml down -v

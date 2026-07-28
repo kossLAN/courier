@@ -2,7 +2,6 @@ plugins {
     id("mail.android.application")
     id("mail.android.compose")
     id("mail.hilt")
-    alias(libs.plugins.baseline.profile)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -73,18 +72,7 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
-        create("benchmark") {
-            initWith(getByName("release"))
-            matchingFallbacks += "release"
-            signingConfig = signingConfigs.getByName("debug")
-            isDebuggable = false
-        }
     }
-}
-
-baselineProfile {
-    automaticGenerationDuringBuild = false
-    dexLayoutOptimization = true
 }
 
 dependencies {
@@ -109,8 +97,6 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
-
-    baselineProfile(project(":benchmark"))
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlinx.coroutines.test)

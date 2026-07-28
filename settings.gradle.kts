@@ -20,7 +20,6 @@ rootProject.name = "android-mail"
 
 include(
     ":app",
-    ":benchmark",
     ":core:common",
     ":core:data",
     ":core:database",

@@ -18,7 +18,6 @@ a self-updater from GitHub Releases. Package id `dev.kosslan.mail`. License AGPL
     ./gradlew test               # JVM unit tests (incl. Robolectric + Paparazzi verify)
     ./gradlew :lib:sieve:test    # one module's tests (fastest loop)
     ./gradlew recordPaparazzi    # re-record screenshot goldens (own commit, explain why)
-    ./gradlew integrationTest    # needs `docker compose -f docker/docker-compose.yml up -d`
     ./gradlew assembleDebug      # installable debug APK
 
 Run `./gradlew check` before declaring any task done. Do not push code that

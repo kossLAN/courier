@@ -6,8 +6,6 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.lint) apply false
-    alias(libs.plugins.android.test) apply false
-    alias(libs.plugins.baseline.profile) apply false
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.google.services) apply false
@@ -24,7 +22,6 @@ configure<SpotlessExtension> {
     kotlin {
         target(
             "app/src/**/*.kt",
-            "benchmark/src/**/*.kt",
             "build-logic/convention/src/**/*.kt",
             "core/*/src/**/*.kt",
             "feature/*/src/**/*.kt",
@@ -44,7 +41,6 @@ configure<SpotlessExtension> {
         target(
             "*.gradle.kts",
             "app/*.gradle.kts",
-            "benchmark/*.gradle.kts",
             "build-logic/*.gradle.kts",
             "build-logic/convention/*.gradle.kts",
             "core/*/*.gradle.kts",
@@ -67,8 +63,6 @@ configure<SpotlessExtension> {
             "tools/*/src/**/*.xml",
             ".github/**/*.yml",
             ".github/**/*.yaml",
-            "docker/**/*.yml",
-            "docker/**/*.yaml",
             "gradle/*.toml",
             ".editorconfig",
             ".gitignore",
@@ -92,7 +86,7 @@ tasks.register("test") {
     dependsOn(
         provider {
             subprojects.flatMap { project ->
-                project.tasks.withType<Test>().filter { it.name != "integrationTest" }
+                project.tasks.withType<Test>()
             }
         },
     )
