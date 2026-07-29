@@ -94,7 +94,12 @@ internal fun PreferenceSection(
             shape = materialGroupShape(index = 0, itemCount = 1),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            Column(content = content)
+            // Rows carry their own padding, but only the container can keep the
+            // first and last of them off its rounded edges.
+            Column(
+                modifier = Modifier.padding(vertical = SECTION_EDGE_PADDING),
+                content = content,
+            )
         }
     }
 }
@@ -115,7 +120,7 @@ internal fun PreferenceSwitch(
                     role = Role.Switch,
                     onClick = { onCheckedChange(!checked) },
                 )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -144,7 +149,7 @@ internal fun PreferenceChoice(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = title,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
             style = MaterialTheme.typography.titleSmall,
         )
         options.forEachIndexed { index, label ->
@@ -157,7 +162,7 @@ internal fun PreferenceChoice(
                             role = Role.RadioButton,
                             onClick = { onSelect(index) },
                         )
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(
@@ -196,3 +201,6 @@ internal fun PreferenceTextField(
 internal fun PreferenceDivider() {
     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 }
+
+/** Gap every [PreferenceSection] keeps between its rounded edge and its rows. */
+private val SECTION_EDGE_PADDING = 8.dp

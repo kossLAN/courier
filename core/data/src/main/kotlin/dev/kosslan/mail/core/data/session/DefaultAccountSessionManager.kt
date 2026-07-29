@@ -198,7 +198,9 @@ internal class DefaultAccountSessionManager(
     override suspend fun accountIdForPush(deviceClientId: String): AppResult<String?> =
         pushRegistrationManager.accountIdForDeviceClientId(deviceClientId)
 
-    override suspend fun fetchNewMailNotification(accountId: String): AppResult<EmailSummary?> =
+    override suspend fun fetchNewMailNotifications(
+        accountId: String,
+    ): AppResult<List<EmailSummary>> =
         activeSessions[accountId]?.push?.notificationMailFetcher?.fetchAndClaim()
             ?: AppResult.Failure(AppError.Authentication("Account session is not connected"))
 

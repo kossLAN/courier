@@ -82,6 +82,9 @@
     <string name="settings_drawer_width_full" tools:ignore="MissingTranslation">Full width</string>
     <string name="settings_section_mail">Mail</string>
     <string name="settings_email_notifications">Email notifications</string>
+    <string name="settings_section_system_notifications" tools:ignore="MissingTranslation">System</string>
+    <string name="settings_notifications_blocked" tools:ignore="MissingTranslation">Notifications are turned off</string>
+    <string name="settings_notifications_blocked_description" tools:ignore="MissingTranslation">Android is blocking notifications for this app, so new mail cannot alert you. Tap to turn them on in system settings.</string>
     <string name="settings_section_message_list">Message list</string>
     <string name="settings_show_preview">Show message preview</string>
     <string name="settings_section_swipe_actions">Swipe actions</string>

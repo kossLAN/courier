@@ -118,8 +118,9 @@ internal class FakeContactSessionManager(private val contacts: ContactRepository
     override suspend fun accountIdForPush(deviceClientId: String): AppResult<String?> =
         AppResult.Success(null)
 
-    override suspend fun fetchNewMailNotification(accountId: String): AppResult<EmailSummary?> =
-        AppResult.Success(null)
+    override suspend fun fetchNewMailNotifications(
+        accountId: String,
+    ): AppResult<List<EmailSummary>> = AppResult.Success(emptyList())
 
     override fun closeAll() = Unit
 }

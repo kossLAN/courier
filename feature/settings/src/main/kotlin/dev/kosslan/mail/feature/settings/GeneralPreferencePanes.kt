@@ -1,7 +1,15 @@
 package dev.kosslan.mail.feature.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.kosslan.mail.core.model.AppIcon
 import dev.kosslan.mail.core.model.AppSettings
 import dev.kosslan.mail.core.model.MailboxDrawerWidth
@@ -153,6 +161,11 @@ private fun AppIconChoice(selected: AppIcon, onAppIconChange: (AppIcon) -> Unit)
     )
 }
 
+/**
+ * [systemNotificationsEnabled] is hoisted because the in-app switch is powerless
+ * while Android blocks the app's notifications, and nothing else in settings can
+ * explain the silence to the user.
+ */
 @Composable
 internal fun NotificationSettingsPane(
     settings: AppSettings,
@@ -160,6 +173,8 @@ internal fun NotificationSettingsPane(
     onApply: (SettingsMutation) -> Unit,
     hasError: Boolean = false,
     onDismissError: () -> Unit = {},
+    systemNotificationsEnabled: Boolean = true,
+    onOpenSystemSettings: () -> Unit = {},
 ) {
     val current = settings.notifications
     PreferencePaneScaffold(
@@ -168,6 +183,13 @@ internal fun NotificationSettingsPane(
         hasError = hasError,
         onDismissError = onDismissError,
     ) {
+        if (!systemNotificationsEnabled) {
+            PreferenceSection(
+                stringResource(R.string.settings_section_system_notifications),
+            ) {
+                BlockedNotificationRow(onOpenSystemSettings)
+            }
+        }
         PreferenceSection(stringResource(R.string.settings_section_mail)) {
             PreferenceSwitch(
                 label = stringResource(R.string.settings_email_notifications),
@@ -179,5 +201,27 @@ internal fun NotificationSettingsPane(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun BlockedNotificationRow(onOpenSystemSettings: () -> Unit) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenSystemSettings)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_notifications_blocked),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = stringResource(R.string.settings_notifications_blocked_description),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }

@@ -77,9 +77,11 @@ constructor(
         }
         val accountIds = notificationAccountIds()
         return accountIds.map { accountId ->
-            when (val result = accountSessionManager.fetchNewMailNotification(accountId)) {
+            when (val result = accountSessionManager.fetchNewMailNotifications(accountId)) {
                 is AppResult.Success -> {
-                    result.value?.let { notificationPublisher.publish(accountId, it) }
+                    result.value.forEach { email ->
+                        notificationPublisher.publish(accountId, email)
+                    }
                     AppResult.Success(Unit)
                 }
 

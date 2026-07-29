@@ -231,9 +231,9 @@ private class FakeSecuritySessionManager(private val repository: AccountSecurity
     override suspend fun accountIdForPush(deviceClientId: String): AppResult<String?> =
         AppResult.Success(null)
 
-    override suspend fun fetchNewMailNotification(
+    override suspend fun fetchNewMailNotifications(
         accountId: String,
-    ): AppResult<dev.kosslan.mail.core.model.EmailSummary?> = AppResult.Success(null)
+    ): AppResult<List<dev.kosslan.mail.core.model.EmailSummary>> = AppResult.Success(emptyList())
 
     override fun closeAll() = Unit
 }

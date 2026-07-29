@@ -122,8 +122,11 @@ public interface AccountSessionManager {
     /** Resolves a relay-delivered [deviceClientId] to its local account id. */
     public suspend fun accountIdForPush(deviceClientId: String): AppResult<String?>
 
-    /** Fetches and atomically claims the newest unseen inbox email for notification. */
-    public suspend fun fetchNewMailNotification(accountId: String): AppResult<EmailSummary?>
+    /**
+     * Fetches and atomically claims the unseen inbox mail that has not been
+     * announced yet, oldest first, so each arrival is notified exactly once.
+     */
+    public suspend fun fetchNewMailNotifications(accountId: String): AppResult<List<EmailSummary>>
 
     /** Closes every process-local session without deleting persisted state. */
     public fun closeAll()
