@@ -113,8 +113,10 @@ internal fun mailNavigationActions(
     onOpenUnifiedInbox = {
         // Replace any existing unified entry instead of stacking a second
         // one, but never pop the graph itself: that would destroy the
-        // account entry underneath — its loaded list and its ViewModel —
-        // and make back exit the app.
+        // account entry underneath, throwing away its loaded list and its
+        // ViewModel. Back no longer returns to that entry — inside the mail
+        // surface back works the drawer — so the drawer is how it is reached,
+        // and picking any account mailbox pops this entry back off.
         navController.navigate(UnifiedInboxDestination) {
             popUpTo<UnifiedInboxDestination> { inclusive = true }
             launchSingleTop = true

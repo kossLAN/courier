@@ -45,6 +45,9 @@ dependencies {
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    // ActivityScenarioRule, so the Robolectric run can press back on a real
+    // activity dispatcher the way the device run does.
+    testImplementation(libs.test.ext.junit)
     androidTestImplementation(libs.junit4)
     androidTestImplementation(libs.test.ext.junit)
     androidTestImplementation(libs.test.runner)

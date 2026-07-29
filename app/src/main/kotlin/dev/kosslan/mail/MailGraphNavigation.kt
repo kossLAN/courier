@@ -53,6 +53,7 @@ private fun NavGraphBuilder.mailDestination(
                     navController = navController,
                     onAccountSelect = onAccountSelect,
                 ),
+            drawerWidth = appState.appearance.mailboxDrawerWidth,
             directoryViewModel = navController.mailGraphScopedDirectory(entry),
         )
     }
@@ -77,6 +78,7 @@ private fun NavGraphBuilder.unifiedInboxDestination(
                     navController = navController,
                     onAccountSelect = onAccountSelect,
                 ),
+            drawerWidth = appState.appearance.mailboxDrawerWidth,
             directoryViewModel = navController.mailGraphScopedDirectory(entry),
         )
     }

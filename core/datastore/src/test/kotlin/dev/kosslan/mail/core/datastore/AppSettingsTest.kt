@@ -5,6 +5,7 @@ import dev.kosslan.mail.core.model.AppSettings
 import dev.kosslan.mail.core.model.AppearanceSettings
 import dev.kosslan.mail.core.model.ExternalContentPolicy
 import dev.kosslan.mail.core.model.FilesSettings
+import dev.kosslan.mail.core.model.MailboxDrawerWidth
 import dev.kosslan.mail.core.model.QuickAction
 import dev.kosslan.mail.core.model.ReadingSettings
 import dev.kosslan.mail.core.model.ThemeMode
@@ -19,6 +20,7 @@ class AppSettingsTest {
         val settings = AppSettings()
 
         assertEquals(ThemeMode.SYSTEM, settings.appearance.theme)
+        assertEquals(MailboxDrawerWidth.PARTIAL, settings.appearance.mailboxDrawerWidth)
         assertEquals(ExternalContentPolicy.ASK, settings.privacy.externalContentPolicy)
         assertEquals(25, settings.reading.emailsPerPage)
         assertEquals(

@@ -17,6 +17,7 @@ public data class PrivacySettings(
 public data class AppearanceSettings(
     public val theme: ThemeMode = ThemeMode.SYSTEM,
     public val appIcon: AppIcon = AppIcon.ORANGE,
+    public val mailboxDrawerWidth: MailboxDrawerWidth = MailboxDrawerWidth.PARTIAL,
     public val fontSize: FontSize = FontSize.MEDIUM,
     public val density: DisplayDensity = DisplayDensity.REGULAR,
     public val showToolbarLabels: Boolean = true,

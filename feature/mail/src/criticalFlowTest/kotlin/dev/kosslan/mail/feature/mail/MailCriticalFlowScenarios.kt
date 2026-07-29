@@ -2,6 +2,7 @@ package dev.kosslan.mail.feature.mail
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -26,10 +30,12 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import dev.kosslan.mail.core.model.AccountSummary
 import dev.kosslan.mail.core.model.ComposeMode
 import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.Mailbox
+import dev.kosslan.mail.core.model.MailboxDrawerWidth
 import dev.kosslan.mail.core.model.MailboxRights
 import dev.kosslan.mail.core.ui.MailTheme
 import org.junit.Assert.assertEquals
@@ -39,6 +45,14 @@ import org.junit.Test
 
 abstract class MailCriticalFlowScenarios {
     abstract val composeRule: ComposeContentTestRule
+
+    /**
+     * Presses back on the host activity's dispatcher and lets the drawer
+     * animation settle. `BackHandler` resolves its dispatcher from the
+     * composition rather than any owner a test can inject, so back has to be
+     * driven through a real activity.
+     */
+    abstract fun pressBack()
 
     @Test
     fun inboxOpensTheSelectedConversation() {
@@ -69,7 +83,7 @@ abstract class MailCriticalFlowScenarios {
     }
 
     @Test
-    fun inboxMailboxesControlOpensTheNavigationPage() {
+    fun inboxMailboxesControlOpensTheDrawer() {
         var opened = false
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
@@ -206,12 +220,12 @@ abstract class MailCriticalFlowScenarios {
     }
 
     @Test
-    fun mailboxesPageOpensAnotherAccountsMailboxDirectly() {
+    fun mailboxDrawerOpensAnotherAccountsMailboxDirectly() {
         var opened: Pair<String, String>? = null
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 MailTheme {
-                    MailboxNavigationScreen(
+                    MailboxDrawerContent(
                         accounts =
                             listOf(
                                 testAccount("personal", "Personal"),
@@ -222,7 +236,7 @@ abstract class MailCriticalFlowScenarios {
                                 "personal" to previewInboxState().mailboxes,
                                 "work" to listOf(testMailbox("work-inbox", "Work inbox")),
                             ),
-                        onBack = {},
+                        onClose = {},
                         onMailboxSelect = { accountId, mailboxId ->
                             opened = accountId to mailboxId
                         },
@@ -263,14 +277,14 @@ abstract class MailCriticalFlowScenarios {
     }
 
     @Test
-    fun mailboxesPageShowsAppDestinations() {
+    fun mailboxDrawerShowsAppDestinations() {
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 MailTheme {
-                    MailboxNavigationScreen(
+                    MailboxDrawerContent(
                         accounts = listOf(testAccount("personal", "Personal")),
                         accountMailboxes = mapOf("personal" to previewInboxState().mailboxes),
-                        onBack = {},
+                        onClose = {},
                         onMailboxSelect = { _, _ -> },
                         navigation = MailNavigationActions(),
                     )
@@ -285,6 +299,69 @@ abstract class MailCriticalFlowScenarios {
         composeRule.onAllNodesWithText("Files").assertCountEquals(0)
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Settings"))
         composeRule.onNodeWithText("Settings").assertIsDisplayed()
+    }
+
+    // Back is the drawer's main opening gesture: the system back swipe starts at
+    // the same screen edge, so it opens the drawer instead of leaving the list.
+    @Test
+    fun backOpensTheMailboxDrawerFromTheMessageList() {
+        composeRule.setContent { MailSurfaceUnderTest(previewInboxState()) }
+
+        composeRule.onNodeWithText("Mailboxes").assertIsNotDisplayed()
+        pressBack()
+
+        composeRule.onNodeWithText("Mailboxes").assertIsDisplayed()
+    }
+
+    @Test
+    fun backClosesTheOpenMailboxDrawer() {
+        composeRule.setContent { MailSurfaceUnderTest(previewInboxState()) }
+
+        pressBack()
+        composeRule.onNodeWithText("Mailboxes").assertIsDisplayed()
+        pressBack()
+
+        composeRule.onNodeWithText("Mailboxes").assertIsNotDisplayed()
+    }
+
+    // Material's own ModalDrawerSheet clamps itself to 360dp, so the drawer
+    // sizes its content directly. These pin that the configured fraction
+    // actually survives the drawer's measurement.
+    @Test
+    fun mailboxDrawerCoversThreeQuartersAtThePartialWidth() {
+        composeRule.setContent {
+            MailSurfaceUnderTest(previewInboxState(), width = MailboxDrawerWidth.PARTIAL)
+        }
+        pressBack()
+
+        assertEquals(0.75f, composeRule.openDrawerWidthFraction(), WIDTH_TOLERANCE)
+    }
+
+    @Test
+    fun mailboxDrawerCoversTheScreenAtTheFullWidth() {
+        composeRule.setContent {
+            MailSurfaceUnderTest(previewInboxState(), width = MailboxDrawerWidth.FULL)
+        }
+        pressBack()
+
+        assertEquals(1f, composeRule.openDrawerWidthFraction(), WIDTH_TOLERANCE)
+    }
+
+    // Leaving a conversation is the lower rung: it returns to the list rather
+    // than skipping straight to the drawer.
+    @Test
+    fun backFromAThreadReturnsToTheListWithoutOpeningTheDrawer() {
+        var backToInbox = false
+        composeRule.setContent {
+            MailSurfaceUnderTest(previewThreadState()) { action ->
+                if (action == MailAction.BackToInbox) backToInbox = true
+            }
+        }
+
+        pressBack()
+
+        composeRule.runOnIdle { assertTrue(backToInbox) }
+        composeRule.onNodeWithText("Mailboxes").assertIsNotDisplayed()
     }
 
     @Test
@@ -340,6 +417,41 @@ abstract class MailCriticalFlowScenarios {
     }
 }
 
+/** The open drawer's share of the screen width. */
+private fun ComposeContentTestRule.openDrawerWidthFraction(): Float {
+    val root = onRoot().getUnclippedBoundsInRoot().width.value
+    val drawer = onNodeWithTag(MAILBOX_DRAWER_TEST_TAG).getUnclippedBoundsInRoot().width.value
+    return drawer / root
+}
+
+/** The real mail surface with its drawer, so back exercises the live wiring. */
+@Composable
+private fun MailSurfaceUnderTest(
+    state: MailUiState,
+    width: MailboxDrawerWidth = MailboxDrawerWidth.PARTIAL,
+    onAction: (MailAction) -> Unit = {},
+) {
+    CompositionLocalProvider(LocalInspectionMode provides true) {
+        MailTheme {
+            MailSurface(
+                state = state,
+                onAction = onAction,
+                onCompose = {},
+                onOpenSendQueue = {},
+                onOpenDrafts = {},
+                undoDraftId = null,
+                onCancelQueuedSend = {},
+                onDismissQueuedSend = {},
+                accounts = listOf(testAccount("personal", "Personal")),
+                accountMailboxes = mapOf("personal" to previewInboxState().mailboxes),
+                activeAccountId = "personal",
+                navigation = MailNavigationActions(),
+                drawerWidth = width,
+            )
+        }
+    }
+}
+
 private fun testAccount(id: String, displayName: String): AccountSummary = AccountSummary(
     id = id,
     serverUrl = "https://mail.example.com",
@@ -364,3 +476,6 @@ private fun testMailbox(id: String, name: String): Mailbox = Mailbox(
     myRights = MailboxRights(mayReadItems = true),
     isSubscribed = true,
 )
+
+/** Rounding to whole pixels moves the measured fraction by a hair. */
+private const val WIDTH_TOLERANCE = 0.01f

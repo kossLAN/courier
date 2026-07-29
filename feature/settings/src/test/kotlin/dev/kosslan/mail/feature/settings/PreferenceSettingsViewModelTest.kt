@@ -7,6 +7,7 @@ import dev.kosslan.mail.core.model.AppIcon
 import dev.kosslan.mail.core.model.AppSettings
 import dev.kosslan.mail.core.model.AppearanceSettings
 import dev.kosslan.mail.core.model.CalendarSettings
+import dev.kosslan.mail.core.model.MailboxDrawerWidth
 import dev.kosslan.mail.core.model.ReadingSettings
 import dev.kosslan.mail.core.model.ThemeMode
 import dev.kosslan.mail.core.model.TimeFormat
@@ -89,6 +90,35 @@ class PreferenceSettingsViewModelTest {
             assertEquals(ThemeMode.DARK, repository.global.value.appearance.theme)
             assertFalse(repository.global.value.effectiveFor("work").reading.showPreview)
             assertTrue(repository.global.value.reading.showPreview)
+        }
+
+    // One drawer serves every account, so its width is chrome rather than an
+    // account preference and has to land in the global document.
+    @Test
+    fun `mailbox drawer width is stored globally while an account is selected`() =
+        runTest(dispatcher) {
+            val repository = FakeSettingsRepository()
+            val viewModel = PreferenceSettingsViewModel(repository)
+            viewModel.onAction(PreferenceSettingsAction.AccountChanged("work"))
+            advanceUntilIdle()
+
+            viewModel.onAction(
+                PreferenceSettingsAction.Apply(
+                    SettingsMutation.Appearance(
+                        AppearanceSettings(mailboxDrawerWidth = MailboxDrawerWidth.FULL),
+                    ),
+                ),
+            )
+            advanceUntilIdle()
+
+            assertEquals(
+                MailboxDrawerWidth.FULL,
+                repository.global.value.appearance.mailboxDrawerWidth,
+            )
+            assertEquals(
+                MailboxDrawerWidth.FULL,
+                repository.global.value.effectiveFor("work").appearance.mailboxDrawerWidth,
+            )
         }
 
     // The calendar spans every account, so a per-account replacement would be

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.kosslan.mail.core.model.AppIcon
 import dev.kosslan.mail.core.model.AppSettings
+import dev.kosslan.mail.core.model.MailboxDrawerWidth
 import dev.kosslan.mail.core.model.ThemeMode
 
 @Composable
@@ -114,6 +115,25 @@ internal fun AppearanceSettingsPane(
         }
         PreferenceSection(stringResource(R.string.settings_section_app_icon)) {
             AppIconChoice(current.appIcon, onAppIconChange)
+        }
+        PreferenceSection(stringResource(R.string.settings_section_mailbox_drawer)) {
+            val widths = MailboxDrawerWidth.entries
+            PreferenceChoice(
+                title = stringResource(R.string.settings_drawer_width),
+                options =
+                    listOf(
+                        stringResource(R.string.settings_drawer_width_partial),
+                        stringResource(R.string.settings_drawer_width_full),
+                    ),
+                selectedIndex = widths.indexOf(current.mailboxDrawerWidth),
+                onSelect = { index ->
+                    onApply(
+                        SettingsMutation.Appearance(
+                            current.copy(mailboxDrawerWidth = widths[index]),
+                        ),
+                    )
+                },
+            )
         }
     }
 }

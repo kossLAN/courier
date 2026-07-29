@@ -17,13 +17,16 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -34,8 +37,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kosslan.mail.core.model.AccountSummary
 import dev.kosslan.mail.core.model.Mailbox
+import dev.kosslan.mail.core.model.MailboxDrawerWidth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /** Hosts account-scoped mail state and Android link/document effects. */
 @Composable
@@ -48,6 +53,7 @@ public fun MailRoute(
     initialMailboxId: String? = null,
     onDeepLinkConsume: () -> Unit = {},
     navigation: MailNavigationActions = MailNavigationActions(),
+    drawerWidth: MailboxDrawerWidth = MailboxDrawerWidth.PARTIAL,
     viewModel: MailViewModel = hiltViewModel(),
     composeViewModel: ComposeViewModel = hiltViewModel(),
     directoryViewModel: MailboxDirectoryViewModel = hiltViewModel(),
@@ -110,6 +116,7 @@ public fun MailRoute(
         accountMailboxes = directory.accountMailboxes.including(accountId, state),
         activeAccountId = accountId,
         navigation = navigation,
+        drawerWidth = drawerWidth,
     )
 }
 
@@ -202,6 +209,7 @@ private fun MailSurfaceHost(
     accountMailboxes: Map<String, List<Mailbox>>,
     activeAccountId: String,
     navigation: MailNavigationActions,
+    drawerWidth: MailboxDrawerWidth,
 ) {
     AnimatedContent(
         targetState = surface,
@@ -247,6 +255,7 @@ private fun MailSurfaceHost(
                     accountMailboxes = accountMailboxes,
                     activeAccountId = activeAccountId,
                     navigation = navigation,
+                    drawerWidth = drawerWidth,
                 )
         }
     }
@@ -259,8 +268,9 @@ private enum class MailSurfaceKind {
     DRAFTS,
 }
 
+/** The message list under its mailbox drawer, with back wired between them. */
 @Composable
-private fun MailSurface(
+internal fun MailSurface(
     state: MailUiState,
     onAction: (MailAction) -> Unit,
     onCompose: (ComposeRequest) -> Unit,
@@ -273,78 +283,96 @@ private fun MailSurface(
     accountMailboxes: Map<String, List<Mailbox>>,
     activeAccountId: String?,
     navigation: MailNavigationActions,
+    drawerWidth: MailboxDrawerWidth,
 ) {
-    var showMailboxes by rememberSaveable { mutableStateOf(false) }
-    MailBackHandler(state, showMailboxes, { showMailboxes = false }, onAction)
-    AnimatedContent(
-        targetState = showMailboxes,
-        transitionSpec = { mailContentTransform(if (targetState) -1 else 1) },
-        label = "mailbox-navigation",
-    ) { mailboxesVisible ->
-        if (mailboxesVisible) {
-            MailboxNavigationScreen(
-                accounts = accounts,
-                accountMailboxes = accountMailboxes,
-                onBack = { showMailboxes = false },
-                onMailboxSelect = { selectedAccountId, mailboxId ->
-                    showMailboxes = false
-                    // This entry already owns its account's repository, so
-                    // staying inside it avoids a navigation round trip that
-                    // would rebuild the list for the mailbox next door. The
-                    // merged inbox owns no account, so it always navigates out.
-                    if (selectedAccountId == activeAccountId) {
-                        onAction(MailAction.MailboxSelected(mailboxId))
-                    } else {
-                        navigation.onOpenAccountMailbox(selectedAccountId, mailboxId)
-                    }
-                },
-                navigation = navigation,
-            )
-        } else {
-            MailScreen(
-                state = state,
-                onAction = onAction,
-                onOpenMailboxes = { showMailboxes = true },
-                onCompose = onCompose,
-                onOpenSendQueue = onOpenSendQueue,
-                onOpenDrafts = onOpenDrafts,
-                pendingSendUndoAvailable = undoDraftId != null,
-                onUndoSend = {
-                    undoDraftId?.let(onCancelQueuedSend)
-                    onDismissQueuedSend()
-                },
-                onDismissSendUndo = onDismissQueuedSend,
-            )
-        }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val closeDrawer = { scope.launch { drawerState.close() } }
+    MailBackHandler(
+        threadOpen = state.thread != null,
+        drawerOpen = drawerState.isOpen,
+        onCloseDrawer = { closeDrawer() },
+        onOpenDrawer = { scope.launch { drawerState.open() } },
+        onAction = onAction,
+    )
+    MailboxDrawer(
+        drawerState = drawerState,
+        width = drawerWidth,
+        accounts = accounts,
+        accountMailboxes = accountMailboxes,
+        onClose = { closeDrawer() },
+        onMailboxSelect = { selectedAccountId, mailboxId ->
+            closeDrawer()
+            // This entry already owns its account's repository, so staying
+            // inside it avoids a navigation round trip that would rebuild the
+            // list for the mailbox next door. The merged inbox owns no account,
+            // so it always navigates out.
+            if (selectedAccountId == activeAccountId) {
+                onAction(MailAction.MailboxSelected(mailboxId))
+            } else {
+                navigation.onOpenAccountMailbox(selectedAccountId, mailboxId)
+            }
+        },
+        navigation = navigation,
+    ) {
+        MailScreen(
+            state = state,
+            onAction = onAction,
+            onOpenMailboxes = { scope.launch { drawerState.open() } },
+            onCompose = onCompose,
+            onOpenSendQueue = onOpenSendQueue,
+            onOpenDrafts = onOpenDrafts,
+            pendingSendUndoAvailable = undoDraftId != null,
+            onUndoSend = {
+                undoDraftId?.let(onCancelQueuedSend)
+                onDismissQueuedSend()
+            },
+            onDismissSendUndo = onDismissQueuedSend,
+        )
     }
 }
 
+/**
+ * Back climbs one rung of the mail surface at a time and stops at the drawer:
+ * an open thread returns to its list, a closed drawer opens, and an open drawer
+ * closes again. It is deliberately always enabled, so back never reaches the
+ * navigation host from here.
+ *
+ * `ModalNavigationDrawer` installs its own back handling while it is open, which
+ * also closes the drawer. Whichever one wins produces the same rung, so the
+ * apparent overlap is not redundant state to delete.
+ */
 @Composable
 private fun MailBackHandler(
-    state: MailUiState,
-    mailboxesVisible: Boolean,
-    onCloseMailboxes: () -> Unit,
+    threadOpen: Boolean,
+    drawerOpen: Boolean,
+    onCloseDrawer: () -> Unit,
+    onOpenDrawer: () -> Unit,
     onAction: (MailAction) -> Unit,
 ) {
-    BackHandler(enabled = state.thread != null || mailboxesVisible) {
-        if (mailboxesVisible) onCloseMailboxes() else onAction(MailAction.BackToInbox)
+    BackHandler {
+        when {
+            drawerOpen -> onCloseDrawer()
+            threadOpen -> onAction(MailAction.BackToInbox)
+            else -> onOpenDrawer()
+        }
     }
 }
 
 /** Shared fade-plus-slide used by every full-screen swap inside the mail feature. */
 internal fun mailContentTransform(direction: Int): ContentTransform = (
-    fadeIn(tween(MAILBOX_NAVIGATION_FADE_MILLIS)) +
-        slideInHorizontally(tween(MAILBOX_NAVIGATION_SLIDE_MILLIS)) {
-            direction * it / MAILBOX_NAVIGATION_OFFSET_DIVISOR
+    fadeIn(tween(MAIL_CONTENT_FADE_MILLIS)) +
+        slideInHorizontally(tween(MAIL_CONTENT_SLIDE_MILLIS)) {
+            direction * it / MAIL_CONTENT_OFFSET_DIVISOR
         }
     ) togetherWith (
-    fadeOut(tween(MAILBOX_NAVIGATION_FADE_MILLIS)) +
-        slideOutHorizontally(tween(MAILBOX_NAVIGATION_SLIDE_MILLIS)) {
-            -direction * it / MAILBOX_NAVIGATION_OFFSET_DIVISOR
+    fadeOut(tween(MAIL_CONTENT_FADE_MILLIS)) +
+        slideOutHorizontally(tween(MAIL_CONTENT_SLIDE_MILLIS)) {
+            -direction * it / MAIL_CONTENT_OFFSET_DIVISOR
         }
     )
 
 private const val UNDO_SEND_SNACKBAR_MILLIS = 5_000L
-internal const val MAILBOX_NAVIGATION_FADE_MILLIS = 90
-internal const val MAILBOX_NAVIGATION_SLIDE_MILLIS = 160
-internal const val MAILBOX_NAVIGATION_OFFSET_DIVISOR = 6
+private const val MAIL_CONTENT_FADE_MILLIS = 90
+private const val MAIL_CONTENT_SLIDE_MILLIS = 160
+private const val MAIL_CONTENT_OFFSET_DIVISOR = 6

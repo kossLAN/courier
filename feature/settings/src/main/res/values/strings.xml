@@ -76,6 +76,10 @@
     <string name="settings_app_icon_background" tools:ignore="MissingTranslation">Background</string>
     <string name="settings_app_icon_orange" tools:ignore="MissingTranslation">Orange</string>
     <string name="settings_app_icon_white" tools:ignore="MissingTranslation">White</string>
+    <string name="settings_section_mailbox_drawer" tools:ignore="MissingTranslation">Mailbox drawer</string>
+    <string name="settings_drawer_width" tools:ignore="MissingTranslation">Width</string>
+    <string name="settings_drawer_width_partial" tools:ignore="MissingTranslation">Three quarters</string>
+    <string name="settings_drawer_width_full" tools:ignore="MissingTranslation">Full width</string>
     <string name="settings_section_mail">Mail</string>
     <string name="settings_email_notifications">Email notifications</string>
     <string name="settings_section_message_list">Message list</string>

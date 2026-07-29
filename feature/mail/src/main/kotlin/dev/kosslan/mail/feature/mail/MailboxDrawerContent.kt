@@ -28,26 +28,31 @@ import dev.kosslan.mail.core.ui.materialGroupShape
  * Every account's mailboxes and the unified inbox, listed as plain
  * destinations. The list deliberately carries no selection: it is a directory
  * the reader leaves by picking where to go, not a picture of where they are.
+ *
+ * The caller sizes this through [modifier]; it fills whatever width the drawer
+ * grants it rather than claiming the screen.
  */
 @Composable
-internal fun MailboxNavigationScreen(
+internal fun MailboxDrawerContent(
     accounts: List<AccountSummary>,
     accountMailboxes: Map<String, List<Mailbox>>,
-    onBack: () -> Unit,
+    onClose: () -> Unit,
     onMailboxSelect: (String, String) -> Unit,
     navigation: MailNavigationActions,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             CompactMailHeader(
                 title = stringResource(R.string.mail_mailboxes),
-                navigationIcon = R.drawable.ic_mail_back,
-                navigationDescription = stringResource(R.string.mail_back),
-                onNavigationClick = onBack,
+                // Close, not back: the drawer is dismissed in place over the
+                // message list, and at full width no scrim is left to tap.
+                navigationIcon = CoreUiR.drawable.ic_app_close,
+                navigationDescription = stringResource(R.string.mail_close),
+                onNavigationClick = onClose,
             )
         },
     ) { innerPadding ->

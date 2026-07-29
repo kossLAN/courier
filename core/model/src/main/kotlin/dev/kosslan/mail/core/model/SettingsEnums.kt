@@ -38,6 +38,16 @@ public enum class AppIcon {
     WHITE,
 }
 
+/** How much of the screen the mailbox drawer covers while open. */
+@Serializable
+public enum class MailboxDrawerWidth {
+    /** Leave the message list and its scrim visible alongside the drawer. */
+    PARTIAL,
+
+    /** Cover the whole screen. */
+    FULL,
+}
+
 /** User-selected application text scale. */
 @Serializable
 public enum class FontSize {

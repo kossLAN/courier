@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="mail_mailboxes">Mailboxes</string>
     <string name="mail_unified_inbox">Unified inbox</string>
     <string name="mail_account_error">Error</string>
@@ -37,6 +37,7 @@
         <item quantity="other">%1$d changes waiting to sync</item>
     </plurals>
     <string name="mail_back">Back</string>
+    <string name="mail_close" tools:ignore="MissingTranslation">Close</string>
     <string name="mail_thread_loading">Loading conversation…</string>
     <string name="mail_thread_empty">This conversation could not be loaded.</string>
     <string name="mail_to">To %1$s</string>

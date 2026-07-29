@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import dev.kosslan.mail.core.model.MailboxDrawerWidth
 import dev.kosslan.mail.core.ui.MailTheme
 import org.junit.Rule
 import org.junit.Test
@@ -59,16 +60,32 @@ class MailScreenPaparazziTest {
     }
 
     @Test
-    fun `mailboxes page light`() {
+    fun `mailbox drawer light`() {
         paparazzi.snapshot {
-            SnapshotMailboxNavigation(darkTheme = false)
+            SnapshotMailboxDrawer(MailboxDrawerWidth.PARTIAL, darkTheme = false)
         }
     }
 
     @Test
-    fun `mailboxes page dark`() {
+    fun `mailbox drawer dark`() {
         paparazzi.snapshot {
-            SnapshotMailboxNavigation(darkTheme = true)
+            SnapshotMailboxDrawer(MailboxDrawerWidth.PARTIAL, darkTheme = true)
+        }
+    }
+
+    // The configurable width is the whole point of the drawer, so both settings
+    // are pinned rather than just the default.
+    @Test
+    fun `mailbox drawer full width light`() {
+        paparazzi.snapshot {
+            SnapshotMailboxDrawer(MailboxDrawerWidth.FULL, darkTheme = false)
+        }
+    }
+
+    @Test
+    fun `mailbox drawer full width dark`() {
+        paparazzi.snapshot {
+            SnapshotMailboxDrawer(MailboxDrawerWidth.FULL, darkTheme = true)
         }
     }
 
@@ -153,16 +170,16 @@ class MailScreenLargeFontPaparazziTest {
     }
 
     @Test
-    fun `mailboxes page light large font`() {
+    fun `mailbox drawer light large font`() {
         paparazzi.snapshot {
-            SnapshotMailboxNavigation(darkTheme = false)
+            SnapshotMailboxDrawer(MailboxDrawerWidth.PARTIAL, darkTheme = false)
         }
     }
 
     @Test
-    fun `mailboxes page dark large font`() {
+    fun `mailbox drawer dark large font`() {
         paparazzi.snapshot {
-            SnapshotMailboxNavigation(darkTheme = true)
+            SnapshotMailboxDrawer(MailboxDrawerWidth.PARTIAL, darkTheme = true)
         }
     }
 }
@@ -177,10 +194,10 @@ private fun SnapshotMailScreen(state: MailUiState, darkTheme: Boolean) {
 }
 
 @Composable
-private fun SnapshotMailboxNavigation(darkTheme: Boolean) {
+private fun SnapshotMailboxDrawer(width: MailboxDrawerWidth, darkTheme: Boolean) {
     CompositionLocalProvider(LocalInspectionMode provides true) {
         MailTheme(darkTheme = darkTheme) {
-            PreviewMailboxNavigation()
+            PreviewMailboxDrawer(width)
         }
     }
 }
