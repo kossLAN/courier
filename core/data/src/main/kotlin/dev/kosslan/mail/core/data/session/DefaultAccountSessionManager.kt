@@ -11,8 +11,7 @@ import dev.kosslan.mail.core.data.contact.ContactRepository
 import dev.kosslan.mail.core.data.files.FileRepository
 import dev.kosslan.mail.core.data.filter.FilterRepository
 import dev.kosslan.mail.core.data.mail.MailRepository
-import dev.kosslan.mail.core.data.mail.UnifiedInboxAggregator
-import dev.kosslan.mail.core.data.mail.UnifiedInboxSource
+import dev.kosslan.mail.core.data.mail.UnifiedMailRepository
 import dev.kosslan.mail.core.data.push.PushRegistrationManager
 import dev.kosslan.mail.core.data.security.AccountSecurityRepository
 import dev.kosslan.mail.core.database.AccountMailStoreFactory
@@ -21,7 +20,6 @@ import dev.kosslan.mail.core.jmap.AuthenticationException
 import dev.kosslan.mail.core.model.AccountRegistryState
 import dev.kosslan.mail.core.model.AccountSummary
 import dev.kosslan.mail.core.model.EmailSummary
-import dev.kosslan.mail.core.model.UnifiedEmailSummary
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,8 +42,8 @@ internal class DefaultAccountSessionManager(
     private val activeSessions = mutableMapOf<String, ActiveAccountSession>()
     private val mutableSessions =
         MutableStateFlow<Map<String, AccountSessionState>>(emptyMap())
-    private val unifiedSources = MutableStateFlow<List<UnifiedInboxSource>>(emptyList())
-    private val unifiedInboxAggregator = UnifiedInboxAggregator(unifiedSources)
+    private val unifiedSources = MutableStateFlow<Map<String, MailRepository>>(emptyMap())
+    private val unifiedMail = UnifiedMailRepository(unifiedSources)
     private val calendarSources = MutableStateFlow<Map<String, CalendarRepository>>(emptyMap())
     private val unifiedCalendars = UnifiedCalendarRepository(calendarSources)
     private val activeSessionFactory = ActiveAccountSessionFactory(runtime)
@@ -142,8 +140,7 @@ internal class DefaultAccountSessionManager(
     override fun accountSecurityRepository(accountId: String): AccountSecurityRepository? =
         activeSessions[accountId]?.repositories?.security
 
-    override fun observeUnifiedInbox(): Flow<List<UnifiedEmailSummary>> =
-        unifiedInboxAggregator.observe()
+    override fun unifiedMailRepository(): MailRepository = unifiedMail
 
     override fun composeRepositories(accountId: String): ComposeRepositories? =
         activeSessions[accountId]?.repositories?.compose
@@ -311,12 +308,7 @@ internal class DefaultAccountSessionManager(
 
     private fun publishUnifiedSources() {
         unifiedSources.value =
-            activeSessions.values.map { session ->
-                UnifiedInboxSource(
-                    account = session.account,
-                    repository = session.repositories.mail,
-                )
-            }
+            activeSessions.mapValues { (_, session) -> session.repositories.mail }
         calendarSources.value =
             activeSessions.mapNotNull { (accountId, session) ->
                 session.repositories.calendar?.let { calendar -> accountId to calendar }

@@ -17,11 +17,13 @@ import dev.kosslan.mail.core.model.AppSettings
 import dev.kosslan.mail.core.model.EmailAddress
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.EmailThread
 import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.MailboxRights
+import dev.kosslan.mail.core.model.ThreadKey
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -220,7 +222,10 @@ class MailViewModelTest {
         repository.mailboxes.value = listOf(inboxMailbox())
         repository.emailPage.value =
             EmailPage(
-                emails = listOf(repository.summary, repository.summary.copy(id = "email-2")),
+                emails = listOf(
+                    repository.summary,
+                    repository.summary.copy(key = EmailKey(ACCOUNT_ID, "email-2")),
+                ),
                 queryState = "query-1",
                 total = 5,
             )
@@ -335,8 +340,8 @@ private class MailTestSettingsRepository : SettingsRepository {
 private class BlockingInlineRepository : MailRepository {
     val summary =
         EmailSummary(
-            id = "email-1",
-            threadId = "thread-1",
+            key = EmailKey(ACCOUNT_ID, "email-1"),
+            threadKey = ThreadKey(ACCOUNT_ID, "thread-1"),
             mailboxIds = setOf("inbox"),
             keywords = emptySet(),
             size = 256,
@@ -352,6 +357,7 @@ private class BlockingInlineRepository : MailRepository {
     private val download = CompletableDeferred<DownloadedAttachment>()
     private val inlineAttachment =
         EmailAttachment(
+            localAccountId = ACCOUNT_ID,
             blobId = "inline-1",
             type = "image/png",
             name = null,
@@ -385,29 +391,29 @@ private class BlockingInlineRepository : MailRepository {
 
     override fun observeIsOnline(): Flow<Boolean> = MutableStateFlow(true)
 
-    override suspend fun setSeen(emailId: String, seen: Boolean): AppResult<MailMutationResult> {
-        lastSeenChange = emailId to seen
+    override suspend fun setSeen(email: EmailKey, seen: Boolean): AppResult<MailMutationResult> {
+        lastSeenChange = email.id to seen
         return mutationResult()
     }
 
     override suspend fun setFlagged(
-        emailId: String,
+        email: EmailKey,
         flagged: Boolean,
     ): AppResult<MailMutationResult> = mutationResult()
 
     override suspend fun moveEmail(
-        emailId: String,
+        email: EmailKey,
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> = mutationResult()
 
-    override suspend fun destroyEmail(emailId: String): AppResult<MailMutationResult> =
+    override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> =
         mutationResult()
 
     override suspend fun undoLastMove(): AppResult<MailMutationResult> = mutationResult()
 
     override suspend fun flushPendingMutations(): AppResult<Unit> = AppResult.Success(Unit)
 
-    override suspend fun emailBody(emailId: String): AppResult<EmailBody> = AppResult.Success(
+    override suspend fun emailBody(email: EmailKey): AppResult<EmailBody> = AppResult.Success(
         EmailBody(
             summary = summary,
             sentAt = summary.receivedAt,
@@ -423,8 +429,8 @@ private class BlockingInlineRepository : MailRepository {
         ),
     )
 
-    override suspend fun thread(threadId: String): AppResult<EmailThread> =
-        AppResult.Success(EmailThread(threadId, listOf(summary.id)))
+    override suspend fun thread(thread: ThreadKey): AppResult<EmailThread> =
+        AppResult.Success(EmailThread(thread.id, listOf(summary.id)))
 
     override suspend fun downloadAttachment(
         attachment: EmailAttachment,

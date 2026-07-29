@@ -16,10 +16,12 @@ import dev.kosslan.mail.core.database.StoredThread
 import dev.kosslan.mail.core.jmap.EmailQueryOptions
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailThread
 import dev.kosslan.mail.core.model.FilenameAttachment
 import dev.kosslan.mail.core.model.Mailbox
+import dev.kosslan.mail.core.model.ThreadKey
 import dev.kosslan.mail.core.model.attachmentDownloadFilename
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -33,7 +35,9 @@ internal class DefaultMailRepository(
     private val clock: Clock,
     private val outbox: EmailOutbox? = null,
     private val connectivity: Connectivity = Connectivity { true },
-    private val accountId: String = "",
+    // Every EmailSummary this repository emits is keyed by this id, so a blank
+    // one would make the merged inbox unable to route a mutation back here.
+    private val accountId: String,
     private val blobCache: BlobCache = UnavailableBlobCache,
 ) : MailRepository {
     private val mutationMutex = Mutex()
@@ -49,7 +53,7 @@ internal class DefaultMailRepository(
     }
 
     override fun observeEmails(mailboxId: String): Flow<EmailPage> =
-        store.observeEmailPage(mailboxId).map { it.toDomain() }
+        store.observeEmailPage(mailboxId).map { it.toDomain(accountId) }
 
     override fun observePendingMutationCount(): Flow<Int> = store.observeOutboxCount()
 
@@ -81,39 +85,41 @@ internal class DefaultMailRepository(
         store.setSyncState(EMAIL_COLLECTION, fetched.state)
     }
 
-    override suspend fun emailBody(emailId: String): AppResult<EmailBody> = mailResult {
+    override suspend fun emailBody(email: EmailKey): AppResult<EmailBody> = mailResult {
+        val emailId = email.id
         val cached = store.emailBody(emailId)
         if (cached != null) {
             val accessed = cached.copy(lastAccessedAtEpochMillis = clock.nowEpochMillis())
             store.upsertEmailBody(accessed)
-            accessed.toDomain()
+            accessed.toDomain(accountId)
         } else {
             val body = remote.getFullEmail(emailId).toStoredBody(clock.nowEpochMillis())
             store.upsertEmailBody(body)
-            body.toDomain()
+            body.toDomain(accountId)
         }
     }
 
-    override suspend fun setSeen(emailId: String, seen: Boolean): AppResult<MailMutationResult> =
-        mutateKeywords(emailId) { keywords ->
+    override suspend fun setSeen(email: EmailKey, seen: Boolean): AppResult<MailMutationResult> =
+        mutateKeywords(email.id) { keywords ->
             keywords.toMutableSet().apply {
                 if (seen) add(SEEN_KEYWORD) else remove(SEEN_KEYWORD)
             }
         }
 
     override suspend fun setFlagged(
-        emailId: String,
+        email: EmailKey,
         flagged: Boolean,
-    ): AppResult<MailMutationResult> = mutateKeywords(emailId) { keywords ->
+    ): AppResult<MailMutationResult> = mutateKeywords(email.id) { keywords ->
         keywords.toMutableSet().apply {
             if (flagged) add(FLAGGED_KEYWORD) else remove(FLAGGED_KEYWORD)
         }
     }
 
     override suspend fun moveEmail(
-        emailId: String,
+        email: EmailKey,
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> = mutationMutex.withLock {
+        val emailId = email.id
         val snapshot =
             store.emailMutationSnapshot(emailId)
                 ?: return@withLock AppResult.Failure(
@@ -132,8 +138,9 @@ internal class DefaultMailRepository(
         result.toMutationResult()
     }
 
-    override suspend fun destroyEmail(emailId: String): AppResult<MailMutationResult> =
+    override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> =
         mutationMutex.withLock {
+            val emailId = email.id
             val snapshot =
                 store.emailMutationSnapshot(emailId)
                     ?: return@withLock AppResult.Failure(
@@ -176,7 +183,8 @@ internal class DefaultMailRepository(
         return AppResult.Success(Unit)
     }
 
-    override suspend fun thread(threadId: String): AppResult<EmailThread> = mailResult {
+    override suspend fun thread(thread: ThreadKey): AppResult<EmailThread> = mailResult {
+        val threadId = thread.id
         val cached = store.thread(threadId)
         if (cached != null) {
             cached.toDomain()

@@ -15,7 +15,7 @@ class MailDeepLinkTest {
                 emailId = "email-1",
                 threadId = "thread-1",
                 subject = "Hello",
-            ).toEmailSummary(receivedAt)
+            ).toEmailSummary("account-1", receivedAt)
 
         assertEquals("email-1", summary.id)
         assertEquals("thread-1", summary.threadId)

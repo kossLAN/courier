@@ -10,7 +10,7 @@ class EmailBodyMapperTest {
     // In-Reply-To and References have to carry them back to the server.
     @Test
     fun `parsed message ids regain their angle brackets`() {
-        val body = email(messageId = listOf("m1@example.com")).toStoredBody(NOW).toDomain()
+        val body = email(messageId = listOf("m1@example.com")).toStoredBody(NOW).toDomain(ACCOUNT)
 
         assertEquals("<m1@example.com>", body.messageId)
     }
@@ -20,7 +20,7 @@ class EmailBodyMapperTest {
         val body =
             email(references = listOf("m0@example.com", "m1@example.com"))
                 .toStoredBody(NOW)
-                .toDomain()
+                .toDomain(ACCOUNT)
 
         assertEquals("<m0@example.com> <m1@example.com>", body.references)
     }
@@ -29,20 +29,20 @@ class EmailBodyMapperTest {
     // ones in the outgoing header.
     @Test
     fun `already bracketed ids are left alone`() {
-        val body = email(messageId = listOf("<m1@example.com>")).toStoredBody(NOW).toDomain()
+        val body = email(messageId = listOf("<m1@example.com>")).toStoredBody(NOW).toDomain(ACCOUNT)
 
         assertEquals("<m1@example.com>", body.messageId)
     }
 
     @Test
     fun `absent and empty message ids stay null`() {
-        val absent = email().toStoredBody(NOW).toDomain()
+        val absent = email().toStoredBody(NOW).toDomain(ACCOUNT)
         val empty = email(messageId = emptyList(), references = listOf(" ")).toStoredBody(NOW)
 
         assertNull(absent.messageId)
         assertNull(absent.references)
-        assertNull(empty.toDomain().messageId)
-        assertNull(empty.toDomain().references)
+        assertNull(empty.toDomain(ACCOUNT).messageId)
+        assertNull(empty.toDomain(ACCOUNT).references)
     }
 
     private fun email(
@@ -61,5 +61,6 @@ class EmailBodyMapperTest {
 
     private companion object {
         const val NOW: Long = 1_785_000_000_000
+        const val ACCOUNT: String = "person@example.com@mail.example.com"
     }
 }

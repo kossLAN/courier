@@ -3,6 +3,7 @@ package dev.kosslan.mail.feature.mail
 import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.data.mail.MailRepository
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.ui.EmailInlineResource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +15,7 @@ internal class MailThreadLoader(
     private val senderFavicons: MailSenderFaviconBinding,
 ) {
     suspend fun load(repository: MailRepository, summary: EmailSummary) {
-        val threadResult = repository.thread(summary.threadId)
+        val threadResult = repository.thread(summary.threadKey)
         if (threadResult is AppResult.Failure) {
             finishWithError(summary.id, threadResult.error.toMailError())
             return
@@ -24,7 +25,10 @@ internal class MailThreadLoader(
         val bodiesById = mutableMapOf<String, EmailBody>()
         var error: MailError? = null
         prioritizedIds.forEach { emailId ->
-            when (val body = repository.emailBody(emailId)) {
+            // A conversation never spans accounts, so every member belongs to
+            // the account the opened message came from.
+            val memberKey = EmailKey(summary.localAccountId, emailId)
+            when (val body = repository.emailBody(memberKey)) {
                 is AppResult.Success -> {
                     bodiesById[emailId] = body.value
                     publishBodies(summary.id, serverOrder, bodiesById, error)

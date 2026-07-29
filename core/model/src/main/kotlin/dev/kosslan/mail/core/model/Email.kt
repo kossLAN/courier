@@ -5,10 +5,36 @@ import java.time.Instant
 /** Display-ready RFC 8621 email address. */
 public data class EmailAddress(public val name: String?, public val email: String)
 
+/**
+ * Account-qualified identifier for one cached email.
+ *
+ * An RFC 8621 id only identifies a message inside one account, and two
+ * signed-in accounts routinely mint the same id, so any surface that merges
+ * accounts must carry the owner alongside it.
+ *
+ * @property localAccountId signed-in account whose cache holds the message
+ * @property id server id, unique only within [localAccountId]
+ */
+public data class EmailKey(public val localAccountId: String, public val id: String) {
+    /** Stable string form suitable for list keys and test tags. */
+    override fun toString(): String = "$localAccountId:$id"
+}
+
+/**
+ * Account-qualified identifier for one server-ordered conversation.
+ *
+ * @property localAccountId signed-in account whose cache holds the thread
+ * @property id server id, unique only within [localAccountId]
+ */
+public data class ThreadKey(public val localAccountId: String, public val id: String) {
+    /** Stable string form suitable for list keys and test tags. */
+    override fun toString(): String = "$localAccountId:$id"
+}
+
 /** Cached list-row representation of an email. */
 public data class EmailSummary(
-    public val id: String,
-    public val threadId: String,
+    public val key: EmailKey,
+    public val threadKey: ThreadKey,
     public val mailboxIds: Set<String>,
     public val keywords: Set<String>,
     public val size: Long,
@@ -19,6 +45,18 @@ public data class EmailSummary(
     public val preview: String?,
     public val hasAttachment: Boolean,
 ) {
+    /** Server id, unique only within [localAccountId]. */
+    public val id: String
+        get() = key.id
+
+    /** Signed-in account that owns this message. */
+    public val localAccountId: String
+        get() = key.localAccountId
+
+    /** Conversation id, unique only within [localAccountId]. */
+    public val threadId: String
+        get() = threadKey.id
+
     /** Whether the RFC 8621 `$seen` keyword is absent. */
     public val isUnread: Boolean
         get() = SEEN_KEYWORD !in keywords
@@ -44,8 +82,14 @@ public data class EmailPage(
     public val total: Int,
 )
 
-/** Downloadable or inline MIME attachment. */
+/**
+ * Downloadable or inline MIME attachment.
+ *
+ * @property localAccountId signed-in account whose server holds [blobId];
+ *   blob ids, like email ids, are only unique within one account
+ */
 public data class EmailAttachment(
+    public val localAccountId: String,
     public val blobId: String,
     public val type: String,
     public val name: String?,

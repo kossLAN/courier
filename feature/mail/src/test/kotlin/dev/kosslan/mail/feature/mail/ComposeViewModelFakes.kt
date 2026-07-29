@@ -23,6 +23,7 @@ import dev.kosslan.mail.core.model.ContactKey
 import dev.kosslan.mail.core.model.ContactSuggestion
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.EmailTemplate
@@ -33,6 +34,7 @@ import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.MailboxRights
 import dev.kosslan.mail.core.model.ScheduledMessage
 import dev.kosslan.mail.core.model.SendReceipt
+import dev.kosslan.mail.core.model.ThreadKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -281,31 +283,31 @@ internal class FakeMailRepository : MailRepository {
 
     override fun observeIsOnline(): Flow<Boolean> = MutableStateFlow(true)
 
-    override suspend fun setSeen(emailId: String, seen: Boolean): AppResult<MailMutationResult> =
+    override suspend fun setSeen(email: EmailKey, seen: Boolean): AppResult<MailMutationResult> =
         mutationResult()
 
     override suspend fun setFlagged(
-        emailId: String,
+        email: EmailKey,
         flagged: Boolean,
     ): AppResult<MailMutationResult> = mutationResult()
 
     override suspend fun moveEmail(
-        emailId: String,
+        email: EmailKey,
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> = mutationResult()
 
-    override suspend fun destroyEmail(emailId: String): AppResult<MailMutationResult> =
+    override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> =
         mutationResult()
 
     override suspend fun undoLastMove(): AppResult<MailMutationResult> = mutationResult()
 
     override suspend fun flushPendingMutations(): AppResult<Unit> = AppResult.Success(Unit)
 
-    override suspend fun emailBody(emailId: String): AppResult<EmailBody> = bodies[emailId]
+    override suspend fun emailBody(email: EmailKey): AppResult<EmailBody> = bodies[email.id]
         ?.let { AppResult.Success(it) }
-        ?: AppResult.Failure(AppError.Protocol("Email $emailId is not cached"))
+        ?: AppResult.Failure(AppError.Protocol("Email ${email.id} is not cached"))
 
-    override suspend fun thread(threadId: String): AppResult<EmailThread> = error("Not used")
+    override suspend fun thread(thread: ThreadKey): AppResult<EmailThread> = error("Not used")
 
     override suspend fun downloadAttachment(
         attachment: EmailAttachment,

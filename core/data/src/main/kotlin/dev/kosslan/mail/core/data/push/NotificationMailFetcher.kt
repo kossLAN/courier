@@ -18,6 +18,7 @@ internal class NotificationMailFetcher(
     private val source: NotificationMailSource,
     private val dedupe: NotificationDedupe,
     private val clock: Clock,
+    private val accountId: String,
 ) {
     suspend fun fetchAndClaim(): AppResult<EmailSummary?> = mailResult {
         dedupe.prune(clock.nowEpochMillis() - DEDUPE_RETENTION_MILLIS)
@@ -44,7 +45,7 @@ internal class NotificationMailFetcher(
                 .firstOrNull { it.id == emailId }
                 ?: return@mailResult null
         if (dedupe.claim(emailId, clock.nowEpochMillis())) {
-            email.toStored().toDomain()
+            email.toStored().toDomain(accountId)
         } else {
             null
         }

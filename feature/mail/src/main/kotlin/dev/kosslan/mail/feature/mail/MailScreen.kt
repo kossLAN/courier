@@ -33,7 +33,6 @@ internal fun MailScreen(
     pendingSendUndoAvailable: Boolean = false,
     onUndoSend: () -> Unit = {},
     onDismissSendUndo: () -> Unit = {},
-    onThreadExit: (() -> Unit)? = null,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         MailPrimaryContent(
@@ -43,7 +42,6 @@ internal fun MailScreen(
             onCompose,
             onOpenSendQueue,
             onOpenDrafts,
-            onThreadExit,
         )
         val snackbarModifier =
             Modifier
@@ -73,7 +71,6 @@ private fun MailPrimaryContent(
     onCompose: (ComposeRequest) -> Unit,
     onOpenSendQueue: () -> Unit,
     onOpenDrafts: () -> Unit,
-    onThreadExit: (() -> Unit)?,
 ) {
     // The exit animation still renders the thread branch after the state
     // clears, so keep the last opened thread around for that frame. Keyed by
@@ -93,7 +90,7 @@ private fun MailPrimaryContent(
                 state = state.copy(thread = thread),
                 onAction = onAction,
                 onCompose = onCompose,
-                onExit = onThreadExit ?: { onAction(MailAction.BackToInbox) },
+                onExit = { onAction(MailAction.BackToInbox) },
                 // Inflating WebView bodies mid-animation drops frames; show
                 // the loading state until the enter settles. Only the enter
                 // direction is gated — the exit frame must keep rendering the
@@ -123,7 +120,7 @@ private fun MailPrimaryContent(
                 onFlagChange = { email, flagged ->
                     onAction(MailAction.FlagChanged(email, flagged))
                 },
-                onDelete = { onAction(MailAction.DeleteEmail(it.id)) },
+                onDelete = { onAction(MailAction.DeleteEmail(it.key)) },
                 onCompose = { onCompose(ComposeRequest()) },
                 onOpenSendQueue = onOpenSendQueue,
                 onOpenDrafts = onOpenDrafts,
@@ -159,7 +156,7 @@ private fun ThreadSurface(
         // Correcting the read state is not a leave-the-thread gesture.
         onMarkRead = { onAction(MailAction.MarkRead(it)) },
         onDelete = {
-            onAction(MailAction.DeleteEmail(it.id))
+            onAction(MailAction.DeleteEmail(it.key))
             onExit()
         },
         onFlagChange = { email, flagged ->

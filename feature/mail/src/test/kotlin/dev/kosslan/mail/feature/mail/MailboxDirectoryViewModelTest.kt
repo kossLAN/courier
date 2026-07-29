@@ -11,11 +11,13 @@ import dev.kosslan.mail.core.data.session.AccountSessionStatus
 import dev.kosslan.mail.core.model.AccountSummary
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.EmailThread
 import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.MailboxRights
+import dev.kosslan.mail.core.model.ThreadKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -147,29 +149,29 @@ private class FakeMailboxRepository : MailRepository {
 
     override fun observeIsOnline(): Flow<Boolean> = error("Not used")
 
-    override suspend fun setSeen(emailId: String, seen: Boolean): AppResult<MailMutationResult> =
+    override suspend fun setSeen(email: EmailKey, seen: Boolean): AppResult<MailMutationResult> =
         error("Not used")
 
     override suspend fun setFlagged(
-        emailId: String,
+        email: EmailKey,
         flagged: Boolean,
     ): AppResult<MailMutationResult> = error("Not used")
 
     override suspend fun moveEmail(
-        emailId: String,
+        email: EmailKey,
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> = error("Not used")
 
-    override suspend fun destroyEmail(emailId: String): AppResult<MailMutationResult> =
+    override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> =
         error("Not used")
 
     override suspend fun undoLastMove(): AppResult<MailMutationResult> = error("Not used")
 
     override suspend fun flushPendingMutations(): AppResult<Unit> = error("Not used")
 
-    override suspend fun emailBody(emailId: String): AppResult<EmailBody> = error("Not used")
+    override suspend fun emailBody(email: EmailKey): AppResult<EmailBody> = error("Not used")
 
-    override suspend fun thread(threadId: String): AppResult<EmailThread> = error("Not used")
+    override suspend fun thread(thread: ThreadKey): AppResult<EmailThread> = error("Not used")
 
     override suspend fun downloadAttachment(
         attachment: EmailAttachment,

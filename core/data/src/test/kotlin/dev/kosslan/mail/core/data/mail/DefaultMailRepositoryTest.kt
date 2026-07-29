@@ -43,6 +43,8 @@ import dev.kosslan.mail.core.jmap.ProtocolException
 import dev.kosslan.mail.core.jmap.ThreadDto
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
+import dev.kosslan.mail.core.model.ThreadKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -73,7 +75,8 @@ class DefaultMailRepositoryTest {
                         state = "mailbox-state",
                     ),
             )
-        val repository = DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 })
+        val repository =
+            DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 }, accountId = ACCOUNT)
 
         val result = repository.refreshMailboxes()
         val mailbox = repository.observeMailboxes().first().single()
@@ -97,7 +100,8 @@ class DefaultMailRepositoryTest {
                     ),
                 emails = EmailGetResult(listOf(email("e2"), email("e1")), "email-state"),
             )
-        val repository = DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 })
+        val repository =
+            DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 }, accountId = ACCOUNT)
 
         val result = repository.refreshEmails("inbox")
         val page = repository.observeEmails("inbox").first()
@@ -122,7 +126,8 @@ class DefaultMailRepositoryTest {
                     ),
                 emails = EmailGetResult(listOf(email("e1"), email("e2")), "email-1"),
             )
-        val repository = DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 })
+        val repository =
+            DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 }, accountId = ACCOUNT)
         repository.refreshEmails("inbox", position = 0, limit = 2)
 
         remote.query =
@@ -160,11 +165,11 @@ class DefaultMailRepositoryTest {
                             ),
                     ),
             )
-        val repository = DefaultMailRepository(store, remote, Clock { now })
+        val repository = DefaultMailRepository(store, remote, Clock { now }, accountId = ACCOUNT)
 
-        val first = repository.emailBody("e1")
+        val first = repository.emailBody(key("e1"))
         now = 75
-        val second = repository.emailBody("e1")
+        val second = repository.emailBody(key("e1"))
 
         val body = assertInstanceOf(AppResult.Success::class.java, first).value as EmailBody
         assertEquals("<p>Hello</p>", body.sanitizedHtml)
@@ -185,7 +190,7 @@ class DefaultMailRepositoryTest {
                 accountId = "account-1",
                 blobCache = cache,
             )
-        val attachment = EmailAttachment("blob-1", "image/png", "image.png", 3, null, null)
+        val attachment = EmailAttachment(ACCOUNT, "blob-1", "image/png", "image.png", 3, null, null)
 
         val first = repository.downloadAttachment(attachment)
         val second = repository.downloadAttachment(attachment)
@@ -197,10 +202,11 @@ class DefaultMailRepositoryTest {
     @Test
     fun `thread lookup retains server ordering and is cached`() = runTest {
         val remote = FakeMailRemote(thread = ThreadDto("t1", listOf("e2", "e1")))
-        val repository = DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 })
+        val repository =
+            DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 }, accountId = ACCOUNT)
 
-        val first = repository.thread("t1")
-        val second = repository.thread("t1")
+        val first = repository.thread(threadKey("t1"))
+        val second = repository.thread(threadKey("t1"))
 
         assertEquals(first, second)
         assertEquals(listOf("e2", "e1"), first.successValue().emailIds)
@@ -223,7 +229,8 @@ class DefaultMailRepositoryTest {
                         "s",
                     ),
             )
-        val repository = DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 })
+        val repository =
+            DefaultMailRepository(FakeAccountMailStore(), remote, Clock { 50 }, accountId = ACCOUNT)
 
         repository.refreshEmails("inbox")
         val summary = repository.observeEmails("inbox").first().emails.single()
@@ -239,7 +246,7 @@ class DefaultMailRepositoryTest {
         store.replaceEmailPage("inbox", 0, listOf(storedEmail("e1")), "query-1", 1)
         val repository = mutationRepository(store, FakeMailRemote(), online = false)
 
-        val result = repository.setFlagged("e1", flagged = true)
+        val result = repository.setFlagged(key("e1"), flagged = true)
 
         assertTrue(result.successValue().queued)
         assertTrue(repository.observeEmails("inbox").first().emails.single().isFlagged)
@@ -255,7 +262,7 @@ class DefaultMailRepositoryTest {
         store.replaceEmailPage("inbox", 0, listOf(storedEmail("e1")), "query-1", 1)
         val repository = mutationRepository(store, remote, online = true)
 
-        val result = repository.setFlagged("e1", flagged = true)
+        val result = repository.setFlagged(key("e1"), flagged = true)
 
         assertFalse(result.successValue().queued)
         assertEquals(listOf("e1" to setOf("\$flagged")), remote.keywordUpdates)
@@ -274,7 +281,7 @@ class DefaultMailRepositoryTest {
         )
         val repository = mutationRepository(store, FakeMailRemote(), online = false)
 
-        val moved = repository.moveEmail("e1", setOf("archive"))
+        val moved = repository.moveEmail(key("e1"), setOf("archive"))
         val afterMove = repository.observeEmails("inbox").first()
         val undone = repository.undoLastMove()
         val restored = repository.observeEmails("inbox").first()
@@ -303,7 +310,7 @@ class DefaultMailRepositoryTest {
         )
         val repository = mutationRepository(store, remote, online = true)
 
-        val result = repository.moveEmail("e1", setOf("archive"))
+        val result = repository.moveEmail(key("e1"), setOf("archive"))
         val restored = repository.observeEmails("inbox").first()
 
         assertInstanceOf(AppResult.Failure::class.java, result)
@@ -326,7 +333,7 @@ class DefaultMailRepositoryTest {
             }
         val repository = mutationRepository(store, remote, online = true)
 
-        val result = repository.destroyEmail("e1")
+        val result = repository.destroyEmail(key("e1"))
 
         assertInstanceOf(AppResult.Failure::class.java, result)
         assertEquals(storedEmail("e1"), store.email("e1"))
@@ -340,7 +347,7 @@ class DefaultMailRepositoryTest {
         store.replaceEmailPage("inbox", 0, listOf(storedEmail("e1")), "query-1", 1)
         val repository = mutationRepository(store, FakeMailRemote(), online = false)
 
-        val result = repository.destroyEmail("e1")
+        val result = repository.destroyEmail(key("e1"))
 
         assertTrue(result.successValue().queued)
         assertEquals(null, store.email("e1"))
@@ -697,7 +704,7 @@ private fun mutationRepository(
             clock = Clock { 100 },
             idFactory = { "op-${nextId++}" },
         )
-    return DefaultMailRepository(store, remote, Clock { 100 }, outbox)
+    return DefaultMailRepository(store, remote, Clock { 100 }, outbox, accountId = ACCOUNT)
 }
 
 private fun storedEmail(id: String): StoredEmail = StoredEmail(
@@ -714,3 +721,9 @@ private fun storedEmail(id: String): StoredEmail = StoredEmail(
     preview = "Preview",
     hasAttachment = false,
 )
+
+private fun key(id: String): EmailKey = EmailKey(ACCOUNT, id)
+
+private fun threadKey(id: String): ThreadKey = ThreadKey(ACCOUNT, id)
+
+private const val ACCOUNT: String = "person@example.com@mail.example.com"

@@ -87,7 +87,9 @@ internal fun EmailList(
         contentPadding = emailGroupContentPadding(),
         verticalArrangement = materialGroupArrangement(),
     ) {
-        itemsIndexed(emails, key = { _, email -> email.id }) { index, email ->
+        // Keyed by the account-qualified id: server ids are only unique inside
+        // one account, so a merged list would otherwise collide.
+        itemsIndexed(emails, key = { _, email -> email.key.toString() }) { index, email ->
             SwipeEmailListItem(
                 email = email,
                 now = now,
@@ -197,7 +199,6 @@ internal fun EmailListItem(
     now: Instant,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accountLabel: String? = null,
     onFlagChange: ((Boolean) -> Unit)? = null,
     shape: Shape = materialGroupShape(index = 0, itemCount = 1),
     faviconBytes: ByteArray? = null,
@@ -243,7 +244,6 @@ internal fun EmailListItem(
                 email = email,
                 sender = sender,
                 date = date,
-                accountLabel = accountLabel,
                 modifier = Modifier.weight(1f),
                 onUnflag = onFlagChange?.let { { it(false) } },
             )
@@ -269,7 +269,6 @@ private fun EmailListCopy(
     email: EmailSummary,
     sender: String,
     date: String,
-    accountLabel: String?,
     onUnflag: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -289,15 +288,6 @@ private fun EmailListCopy(
             Text(
                 text = date,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
-        accountLabel?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium,
             )
         }

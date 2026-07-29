@@ -3,9 +3,6 @@
     <string name="mail_mailboxes">Mailboxes</string>
     <string name="mail_unified_inbox">Unified inbox</string>
     <string name="mail_account_error">Error</string>
-    <string name="mail_account_attribution">%1$s · %2$s</string>
-    <string name="mail_unified_empty_title">No messages yet</string>
-    <string name="mail_unified_empty_body">Connected account inboxes are up to date.</string>
     <string name="mail_settings">Settings</string>
     <string name="mail_settings_group">App</string>
     <string name="mail_calendar">Calendar</string>

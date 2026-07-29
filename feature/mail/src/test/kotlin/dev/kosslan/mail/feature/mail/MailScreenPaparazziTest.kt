@@ -85,6 +85,22 @@ class MailScreenPaparazziTest {
             SnapshotReplyActions(darkTheme = true)
         }
     }
+
+    // The merged inbox renders the shared message list: its own title, and no
+    // account attribution on any row.
+    @Test
+    fun `unified inbox light`() {
+        paparazzi.snapshot {
+            SnapshotMailScreen(previewUnifiedInboxState(), darkTheme = false)
+        }
+    }
+
+    @Test
+    fun `unified inbox dark`() {
+        paparazzi.snapshot {
+            SnapshotMailScreen(previewUnifiedInboxState(), darkTheme = true)
+        }
+    }
 }
 
 class MailScreenLargeFontPaparazziTest {
@@ -151,61 +167,11 @@ class MailScreenLargeFontPaparazziTest {
     }
 }
 
-class UnifiedInboxScreenPaparazziTest {
-    @get:Rule
-    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
-
-    @Test
-    fun `unified inbox light`() {
-        paparazzi.snapshot {
-            SnapshotUnifiedInbox(darkTheme = false)
-        }
-    }
-
-    @Test
-    fun `unified inbox dark`() {
-        paparazzi.snapshot {
-            SnapshotUnifiedInbox(darkTheme = true)
-        }
-    }
-}
-
-class UnifiedInboxScreenLargeFontPaparazziTest {
-    @get:Rule
-    val paparazzi =
-        Paparazzi(
-            deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = 1.5f),
-        )
-
-    @Test
-    fun `unified inbox light large font`() {
-        paparazzi.snapshot {
-            SnapshotUnifiedInbox(darkTheme = false)
-        }
-    }
-
-    @Test
-    fun `unified inbox dark large font`() {
-        paparazzi.snapshot {
-            SnapshotUnifiedInbox(darkTheme = true)
-        }
-    }
-}
-
 @Composable
 private fun SnapshotMailScreen(state: MailUiState, darkTheme: Boolean) {
     CompositionLocalProvider(LocalInspectionMode provides true) {
         MailTheme(darkTheme = darkTheme) {
             MailScreen(state, {}, {})
-        }
-    }
-}
-
-@Composable
-private fun SnapshotUnifiedInbox(darkTheme: Boolean) {
-    CompositionLocalProvider(LocalInspectionMode provides true) {
-        MailTheme(darkTheme = darkTheme) {
-            UnifiedInboxScreen(previewUnifiedInboxState(), {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

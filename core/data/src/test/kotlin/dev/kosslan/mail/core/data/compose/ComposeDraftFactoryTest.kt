@@ -4,8 +4,10 @@ import dev.kosslan.mail.core.model.ComposeMode
 import dev.kosslan.mail.core.model.EmailAddress
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.MailIdentity
+import dev.kosslan.mail.core.model.ThreadKey
 import java.time.Instant
 import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -114,8 +116,8 @@ private fun identity(): MailIdentity = MailIdentity(
 private fun source(): EmailBody = EmailBody(
     summary =
         EmailSummary(
-            id = "email-1",
-            threadId = "thread-1",
+            key = EmailKey(ACCOUNT, "email-1"),
+            threadKey = ThreadKey(ACCOUNT, "thread-1"),
             mailboxIds = setOf("inbox"),
             keywords = emptySet(),
             size = 100,
@@ -145,6 +147,7 @@ private fun source(): EmailBody = EmailBody(
     attachments =
         listOf(
             EmailAttachment(
+                localAccountId = ACCOUNT,
                 blobId = "blob-1",
                 type = "application/pdf",
                 name = "report.pdf",
@@ -159,3 +162,5 @@ private fun source(): EmailBody = EmailBody(
 )
 
 private val NOW = Instant.parse("2026-01-02T12:00:00Z")
+
+private const val ACCOUNT = "person@example.com@mail.example.com"

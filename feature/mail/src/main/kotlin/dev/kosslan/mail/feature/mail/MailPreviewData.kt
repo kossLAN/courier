@@ -1,19 +1,23 @@
 package dev.kosslan.mail.feature.mail
 
+import dev.kosslan.mail.core.data.session.UNIFIED_ACCOUNT_ID
+import dev.kosslan.mail.core.data.session.UNIFIED_INBOX_MAILBOX_ID
 import dev.kosslan.mail.core.model.AccountSummary
 import dev.kosslan.mail.core.model.EmailAddress
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.MailboxRights
+import dev.kosslan.mail.core.model.ThreadKey
 import java.time.Instant
 
 internal fun previewInboxState(): MailUiState {
     val inbox = previewMailbox()
     return MailUiState(
-        accountId = "person@example.com@mail.example.com",
+        accountId = PREVIEW_ACCOUNT_ID,
         mailboxes =
             listOf(
                 inbox,
@@ -54,6 +58,30 @@ internal fun previewInboxState(): MailUiState {
     )
 }
 
+/** The same inbox, merged across two accounts and titled by [isUnified]. */
+internal fun previewUnifiedInboxState(): MailUiState {
+    val inboxState = previewInboxState()
+    val unifiedInbox =
+        previewMailbox(id = UNIFIED_INBOX_MAILBOX_ID, name = "", role = "inbox", unread = 5)
+    return inboxState.copy(
+        accountId = UNIFIED_ACCOUNT_ID,
+        mailboxes = listOf(unifiedInbox),
+        selectedMailboxId = unifiedInbox.id,
+        page =
+            inboxState.page.copy(
+                emails =
+                    inboxState.page.emails.mapIndexed { index, email ->
+                        if (index % 2 == 0) email else email.onAccount(PREVIEW_WORK_ACCOUNT_ID)
+                    },
+            ),
+    )
+}
+
+private fun EmailSummary.onAccount(localAccountId: String): EmailSummary = copy(
+    key = EmailKey(localAccountId, key.id),
+    threadKey = ThreadKey(localAccountId, threadKey.id),
+)
+
 internal fun previewThreadState(): MailUiState {
     val inboxState = previewInboxState()
     val selected = inboxState.page.emails.first()
@@ -77,6 +105,7 @@ internal fun previewThreadState(): MailUiState {
             attachments =
                 listOf(
                     EmailAttachment(
+                        localAccountId = selected.localAccountId,
                         blobId = "blob-1",
                         type = "application/pdf",
                         name = "release-checklist.pdf",
@@ -173,8 +202,8 @@ private fun previewEmail(
             }
         }
     return EmailSummary(
-        id = id,
-        threadId = "thread-$id",
+        key = EmailKey(PREVIEW_ACCOUNT_ID, id),
+        threadKey = ThreadKey(PREVIEW_ACCOUNT_ID, "thread-$id"),
         mailboxIds = setOf("inbox"),
         keywords = keywords,
         size = 12_400,
@@ -189,5 +218,7 @@ private fun previewEmail(
     )
 }
 
+private const val PREVIEW_ACCOUNT_ID: String = "person@example.com@mail.example.com"
+private const val PREVIEW_WORK_ACCOUNT_ID: String = "person@work.example@mail.work.example"
 private val PREVIEW_NOW: Instant = Instant.parse("2026-07-23T16:00:00Z")
 private const val PREVIEW_INTERVAL_SECONDS: Long = 900L

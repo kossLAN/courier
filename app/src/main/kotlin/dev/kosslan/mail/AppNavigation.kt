@@ -23,7 +23,6 @@ internal data class MailDestination(
     val subject: String? = null,
     val compose: Boolean = false,
     val mailboxId: String? = null,
-    val returnToUnified: Boolean = false,
     /**
      * Account this destination belongs to. Without it the entry binds to
      * whatever `connectedAccountId` resolves to while the async account
@@ -33,6 +32,11 @@ internal data class MailDestination(
     val accountId: String? = null,
 )
 
+/**
+ * The merged inbox. It stays a destination of its own so entering it can
+ * replace an existing unified entry without popping the account entry
+ * underneath, which is what back returns to.
+ */
 @Serializable
 internal data object UnifiedInboxDestination
 

@@ -1,7 +1,9 @@
 package dev.kosslan.mail.feature.mail
 
+import dev.kosslan.mail.core.data.session.UNIFIED_ACCOUNT_ID
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.MailDraft
@@ -76,6 +78,9 @@ internal enum class InboxFilter {
     ATTACHMENTS,
 }
 
+/** Whether this screen shows every connected account's inbox as one list. */
+internal fun MailUiState.isUnified(): Boolean = accountId == UNIFIED_ACCOUNT_ID
+
 internal fun MailUiState.hasMoreEmails(): Boolean = page.emails.size < page.total
 
 internal fun MailUiState.canLoadMore(): Boolean = !isRefreshing && !isLoadingMore && hasMoreEmails()
@@ -120,7 +125,12 @@ internal enum class MailError {
 }
 
 internal sealed interface MailAction {
-    data class AccountChanged(val accountId: String) : MailAction
+    /**
+     * @property composeAccountId account that owns new mail, drafts and the
+     *   send queue; the merged inbox is not an account of its own
+     */
+    data class AccountChanged(val accountId: String, val composeAccountId: String = accountId) :
+        MailAction
 
     data class NotificationSelected(val deepLink: MailDeepLink) : MailAction
 
@@ -142,7 +152,7 @@ internal sealed interface MailAction {
 
     data class MarkRead(val email: EmailSummary) : MailAction
 
-    data class DeleteEmail(val emailId: String) : MailAction
+    data class DeleteEmail(val email: EmailKey) : MailAction
 
     data object BackToInbox : MailAction
 

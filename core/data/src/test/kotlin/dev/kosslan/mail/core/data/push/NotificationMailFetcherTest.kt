@@ -20,7 +20,7 @@ class NotificationMailFetcherTest {
     fun `queries the newest unseen inbox email and claims it once`() = runTest {
         val source = FakeNotificationMailSource()
         val dedupe = FakeNotificationDedupe()
-        val fetcher = NotificationMailFetcher(source, dedupe, Clock { NOW })
+        val fetcher = NotificationMailFetcher(source, dedupe, Clock { NOW }, ACCOUNT)
 
         val first = fetcher.fetchAndClaim()
         val second = fetcher.fetchAndClaim()
@@ -38,7 +38,8 @@ class NotificationMailFetcherTest {
     @Test
     fun `returns no notification when the account has no inbox`() = runTest {
         val source = FakeNotificationMailSource(mailboxes = emptyList())
-        val fetcher = NotificationMailFetcher(source, FakeNotificationDedupe(), Clock { NOW })
+        val fetcher =
+            NotificationMailFetcher(source, FakeNotificationDedupe(), Clock { NOW }, ACCOUNT)
 
         val result = fetcher.fetchAndClaim()
 
@@ -88,3 +89,4 @@ private fun email(): EmailDto = EmailDto(
 )
 
 private const val NOW = 1_700_000_000_000L
+private const val ACCOUNT = "person@example.com@mail.example.com"

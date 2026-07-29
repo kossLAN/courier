@@ -10,6 +10,7 @@ import dev.kosslan.mail.core.data.mail.AttachmentDocumentWriter
 import dev.kosslan.mail.core.data.mail.MailMutationResult
 import dev.kosslan.mail.core.data.mail.MailRepository
 import dev.kosslan.mail.core.data.session.AccountSessionManager
+import dev.kosslan.mail.core.data.session.UNIFIED_ACCOUNT_ID
 import dev.kosslan.mail.core.data.settings.SettingsRepository
 import dev.kosslan.mail.core.model.EmailSummary
 import java.time.Instant
@@ -68,14 +69,19 @@ public class MailViewModel @Inject internal constructor(
             return
         }
         when (action) {
-            is MailAction.AccountChanged -> activate(action.accountId)
+            is MailAction.AccountChanged -> activate(action.accountId, action.composeAccountId)
 
+            // The route activates the account before replaying the deep link,
+            // so the notification's message is keyed to the entry's account.
             is MailAction.NotificationSelected ->
-                openThread(
-                    action.deepLink.toEmailSummary(
-                        Instant.ofEpochMilli(clock.nowEpochMillis()),
-                    ),
-                )
+                state.value.accountId?.let { activeAccountId ->
+                    openThread(
+                        action.deepLink.toEmailSummary(
+                            localAccountId = activeAccountId,
+                            receivedAt = Instant.ofEpochMilli(clock.nowEpochMillis()),
+                        ),
+                    )
+                }
 
             MailAction.Refresh -> refresh()
 
@@ -96,19 +102,19 @@ public class MailViewModel @Inject internal constructor(
 
     private fun handleMutationAction(action: MailAction): Boolean {
         when (action) {
-            is MailAction.FlagChanged -> mutate { it.setFlagged(action.email.id, action.flagged) }
+            is MailAction.FlagChanged -> mutate { it.setFlagged(action.email.key, action.flagged) }
 
             is MailAction.MarkUnread -> {
                 mutableState.update { it.withThreadSeen(action.email.id, seen = false) }
-                mutate { it.setSeen(action.email.id, seen = false) }
+                mutate { it.setSeen(action.email.key, seen = false) }
             }
 
             is MailAction.MarkRead -> {
                 mutableState.update { it.withThreadSeen(action.email.id, seen = true) }
-                mutate { it.setSeen(action.email.id, seen = true) }
+                mutate { it.setSeen(action.email.key, seen = true) }
             }
 
-            is MailAction.DeleteEmail -> mutate { it.destroyEmail(action.emailId) }
+            is MailAction.DeleteEmail -> mutate { it.destroyEmail(action.email) }
 
             else -> return false
         }
@@ -156,7 +162,7 @@ public class MailViewModel @Inject internal constructor(
         return true
     }
 
-    private fun activate(accountId: String) {
+    private fun activate(accountId: String, composeAccountId: String = accountId) {
         // Re-activation is a no-op only while the account's repository is
         // attached; a missing session must stay retryable or the screen
         // deadlocks on SESSION_UNAVAILABLE.
@@ -170,7 +176,7 @@ public class MailViewModel @Inject internal constructor(
         connectivityJob?.cancel()
         pendingMutationJob?.cancel()
         draftJob?.cancel()
-        repository = accountSessionManager.mailRepository(accountId)
+        repository = accountSessionManager.mailRepositoryFor(accountId)
         mutableState.value =
             MailUiState(
                 accountId = accountId,
@@ -179,18 +185,20 @@ public class MailViewModel @Inject internal constructor(
             )
         senderFavicons.activate(accountId)
         val activeRepository = repository
-        if (activeRepository == null) return awaitSession(accountId)
+        // The merged inbox has no session of its own, so waiting for one would
+        // hang forever; its repository exists as soon as the manager does.
+        if (activeRepository == null) {
+            return if (accountId == UNIFIED_ACCOUNT_ID) Unit else awaitSession(accountId)
+        }
+        // Drafts belong to one account even while the merged inbox is open.
         draftJob =
-            accountSessionManager
-                .composeRepositories(accountId)
-                ?.drafts
-                ?.let { composeRepository ->
-                    viewModelScope.launch {
-                        composeRepository.observeDrafts().collect { drafts ->
-                            mutableState.update { it.copy(drafts = drafts) }
-                        }
+            accountSessionManager.composeRepositories(composeAccountId)?.drafts?.let { drafts ->
+                viewModelScope.launch {
+                    drafts.observeDrafts().collect { open ->
+                        mutableState.update { it.copy(drafts = open) }
                     }
                 }
+            }
         connectivityJob =
             viewModelScope.launch {
                 activeRepository.observeIsOnline().collect { online ->
@@ -320,7 +328,7 @@ public class MailViewModel @Inject internal constructor(
         mutableState.update { it.copy(thread = ThreadUiState(seenSummary), error = null) }
         senderFavicons.load(listOf(summary.sender?.email))
         if (summary.isUnread) {
-            mutate { it.setSeen(summary.id, seen = true) }
+            mutate { it.setSeen(summary.key, seen = true) }
         }
         threadJob =
             viewModelScope.launch {

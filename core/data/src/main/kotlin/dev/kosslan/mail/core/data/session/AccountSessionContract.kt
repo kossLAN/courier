@@ -14,7 +14,6 @@ import dev.kosslan.mail.core.model.AccountFeatureAvailability
 import dev.kosslan.mail.core.model.AccountRegistryState
 import dev.kosslan.mail.core.model.AccountSummary
 import dev.kosslan.mail.core.model.EmailSummary
-import dev.kosslan.mail.core.model.UnifiedEmailSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -93,8 +92,11 @@ public interface AccountSessionManager {
     /** Returns the capability-gated account security repository for [accountId]. */
     public fun accountSecurityRepository(accountId: String): AccountSecurityRepository? = null
 
-    /** Observes every connected account's cached inbox as one attributed timeline. */
-    public fun observeUnifiedInbox(): Flow<List<UnifiedEmailSummary>> = flowOf(emptyList())
+    /**
+     * Returns every connected account's inbox as one repository, routing each
+     * write back to the account that owns the message.
+     */
+    public fun unifiedMailRepository(): MailRepository? = null
 
     /** Returns active compose, identity, and template repositories for [accountId]. */
     public fun composeRepositories(accountId: String): ComposeRepositories? = null
@@ -130,3 +132,14 @@ public interface AccountSessionManager {
 /** Hosted relay retained from the RN application's public push protocol. */
 public const val DEFAULT_PUSH_RELAY_BASE_URL: String =
     "https://notifications.relay.couriermail.org"
+
+/**
+ * Local account id selecting every connected account's merged inbox.
+ *
+ * A real account id is always `username@host`, so no signed-in account can
+ * collide with this colon-scheme sentinel.
+ */
+public const val UNIFIED_ACCOUNT_ID: String = "courier:unified"
+
+/** Mailbox id of the synthetic inbox merging every connected account. */
+public const val UNIFIED_INBOX_MAILBOX_ID: String = "courier:unified/inbox"

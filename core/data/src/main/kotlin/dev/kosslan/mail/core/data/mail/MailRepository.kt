@@ -3,9 +3,11 @@ package dev.kosslan.mail.core.data.mail
 import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailThread
 import dev.kosslan.mail.core.model.Mailbox
+import dev.kosslan.mail.core.model.ThreadKey
 import kotlinx.coroutines.flow.Flow
 
 /** Cache-first read operations for one connected mail account. */
@@ -20,7 +22,12 @@ public interface MailRepository {
     /** Observes the cached server-ordered page for [mailboxId]. */
     public fun observeEmails(mailboxId: String): Flow<EmailPage>
 
-    /** Fetches and caches one server query page for [mailboxId]. */
+    /**
+     * Fetches and caches one server query page for [mailboxId].
+     *
+     * An implementation that merges several accounts has no single cursor to
+     * seek, so it reads [position] only as rebuild-from-the-top versus append.
+     */
     public suspend fun refreshEmails(
         mailboxId: String,
         position: Int = 0,
@@ -34,19 +41,19 @@ public interface MailRepository {
     public fun observeIsOnline(): Flow<Boolean>
 
     /** Optimistically marks one email read or unread. */
-    public suspend fun setSeen(emailId: String, seen: Boolean): AppResult<MailMutationResult>
+    public suspend fun setSeen(email: EmailKey, seen: Boolean): AppResult<MailMutationResult>
 
     /** Optimistically flags or unflags one email. */
-    public suspend fun setFlagged(emailId: String, flagged: Boolean): AppResult<MailMutationResult>
+    public suspend fun setFlagged(email: EmailKey, flagged: Boolean): AppResult<MailMutationResult>
 
     /** Optimistically replaces one email's complete mailbox membership. */
     public suspend fun moveEmail(
-        emailId: String,
+        email: EmailKey,
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult>
 
     /** Optimistically destroys one email permanently. */
-    public suspend fun destroyEmail(emailId: String): AppResult<MailMutationResult>
+    public suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult>
 
     /** Restores the mailbox membership captured by the most recent move. */
     public suspend fun undoLastMove(): AppResult<MailMutationResult>
@@ -55,10 +62,10 @@ public interface MailRepository {
     public suspend fun flushPendingMutations(): AppResult<Unit>
 
     /** Returns a sanitized full email, preferring its cached body. */
-    public suspend fun emailBody(emailId: String): AppResult<EmailBody>
+    public suspend fun emailBody(email: EmailKey): AppResult<EmailBody>
 
     /** Returns a server-ordered thread, preferring its cached ordering. */
-    public suspend fun thread(threadId: String): AppResult<EmailThread>
+    public suspend fun thread(thread: ThreadKey): AppResult<EmailThread>
 
     /** Downloads [attachment] with authenticated JMAP transport. */
     public suspend fun downloadAttachment(

@@ -56,11 +56,17 @@ internal fun InboxScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             CompactMailHeader(
+                // The merged inbox is one synthetic mailbox with no server
+                // name, so the screen titles it instead of the data layer.
                 title =
-                    state.mailboxes
-                        .firstOrNull { it.id == state.selectedMailboxId }
-                        ?.name
-                        ?: stringResource(R.string.mail_default_mailbox),
+                    if (state.isUnified()) {
+                        stringResource(R.string.mail_unified_inbox)
+                    } else {
+                        state.mailboxes
+                            .firstOrNull { it.id == state.selectedMailboxId }
+                            ?.name
+                            ?: stringResource(R.string.mail_default_mailbox)
+                    },
                 navigationIcon = CoreUiR.drawable.ic_app_menu,
                 navigationDescription = stringResource(R.string.mail_mailboxes),
                 onNavigationClick = onOpenMailboxes,
@@ -76,6 +82,9 @@ internal fun InboxScreen(
                 action = {
                     InboxOverflowMenu(
                         hasDrafts = state.drafts.isNotEmpty(),
+                        // The send queue belongs to one account; the merged
+                        // inbox would show a partial list as if it were whole.
+                        hasSendQueue = !state.isUnified(),
                         isRefreshing = state.isRefreshing,
                         onOpenDrafts = onOpenDrafts,
                         onOpenSendQueue = onOpenSendQueue,
@@ -100,6 +109,7 @@ internal fun InboxScreen(
 @Composable
 private fun InboxOverflowMenu(
     hasDrafts: Boolean,
+    hasSendQueue: Boolean,
     isRefreshing: Boolean,
     onOpenDrafts: () -> Unit,
     onOpenSendQueue: () -> Unit,
@@ -123,13 +133,15 @@ private fun InboxOverflowMenu(
                     },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.mail_scheduled)) },
-                onClick = {
-                    expanded = false
-                    onOpenSendQueue()
-                },
-            )
+            if (hasSendQueue) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.mail_scheduled)) },
+                    onClick = {
+                        expanded = false
+                        onOpenSendQueue()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.mail_refresh)) },
                 enabled = !isRefreshing,

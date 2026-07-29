@@ -11,11 +11,13 @@ import dev.kosslan.mail.core.model.DraftAttachment
 import dev.kosslan.mail.core.model.EmailAddress
 import dev.kosslan.mail.core.model.EmailAttachment
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailThread
 import dev.kosslan.mail.core.model.MailDraft
 import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.SendReceipt
+import dev.kosslan.mail.core.model.ThreadKey
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +91,7 @@ class DefaultComposeRepositoryTest {
         val result = repository.sendDraft("draft-1", "sent")
 
         assertInstanceOf(AppResult.Success::class.java, result)
-        assertEquals(listOf("email-9"), originMail.destroyedIds)
+        assertEquals(listOf(EmailKey("account-1", "email-9")), originMail.destroyed)
     }
 
     @Test
@@ -113,7 +115,7 @@ class DefaultComposeRepositoryTest {
 
         repository.sendDraft("draft-1", "sent")
 
-        assertEquals(emptyList<String>(), originMail.destroyedIds)
+        assertEquals(emptyList<EmailKey>(), originMail.destroyed)
     }
 
     @Test
@@ -297,10 +299,10 @@ private data class ScheduledWork(
 )
 
 private class RecordingMailRepository : MailRepository {
-    val destroyedIds = mutableListOf<String>()
+    val destroyed = mutableListOf<EmailKey>()
 
-    override suspend fun destroyEmail(emailId: String): AppResult<MailMutationResult> {
-        destroyedIds += emailId
+    override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> {
+        destroyed += email
         return AppResult.Success(MailMutationResult(queued = false))
     }
 
@@ -320,16 +322,16 @@ private class RecordingMailRepository : MailRepository {
 
     override fun observeIsOnline(): Flow<Boolean> = error("Not used")
 
-    override suspend fun setSeen(emailId: String, seen: Boolean): AppResult<MailMutationResult> =
+    override suspend fun setSeen(email: EmailKey, seen: Boolean): AppResult<MailMutationResult> =
         error("Not used")
 
     override suspend fun setFlagged(
-        emailId: String,
+        email: EmailKey,
         flagged: Boolean,
     ): AppResult<MailMutationResult> = error("Not used")
 
     override suspend fun moveEmail(
-        emailId: String,
+        email: EmailKey,
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> = error("Not used")
 
@@ -337,9 +339,9 @@ private class RecordingMailRepository : MailRepository {
 
     override suspend fun flushPendingMutations(): AppResult<Unit> = error("Not used")
 
-    override suspend fun emailBody(emailId: String): AppResult<EmailBody> = error("Not used")
+    override suspend fun emailBody(email: EmailKey): AppResult<EmailBody> = error("Not used")
 
-    override suspend fun thread(threadId: String): AppResult<EmailThread> = error("Not used")
+    override suspend fun thread(thread: ThreadKey): AppResult<EmailThread> = error("Not used")
 
     override suspend fun downloadAttachment(
         attachment: EmailAttachment,

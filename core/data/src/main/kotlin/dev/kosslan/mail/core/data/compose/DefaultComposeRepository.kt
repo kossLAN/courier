@@ -5,6 +5,7 @@ import dev.kosslan.mail.core.common.AppResult
 import dev.kosslan.mail.core.common.Clock
 import dev.kosslan.mail.core.data.mail.MailRepository
 import dev.kosslan.mail.core.data.mail.mailResult
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.MailDraft
 import dev.kosslan.mail.core.model.ScheduledMessage
 import dev.kosslan.mail.core.model.SendReceipt
@@ -80,6 +81,7 @@ internal class DefaultComposeRepository(
                         sentMailboxId = sentMailboxId,
                         holdForSeconds = holdForSeconds,
                         originMail = originMail,
+                        localAccountId = accountId,
                     )
             }
         }
@@ -147,6 +149,7 @@ private suspend fun SubmissionRemoteDataSource.sendAndDelete(
     sentMailboxId: String,
     holdForSeconds: Double?,
     originMail: MailRepository?,
+    localAccountId: String,
 ): AppResult<SendReceipt> {
     val result =
         mailResult {
@@ -157,7 +160,7 @@ private suspend fun SubmissionRemoteDataSource.sendAndDelete(
         // The message is already out, so the send must not fail over cleanup;
         // the origin server draft is destroyed through the durable outbox and
         // a rejected destroy only leaves a stale draft behind.
-        draft.sourceEmailId?.let { originMail?.destroyEmail(it) }
+        draft.sourceEmailId?.let { originMail?.destroyEmail(EmailKey(localAccountId, it)) }
     }
     return result
 }

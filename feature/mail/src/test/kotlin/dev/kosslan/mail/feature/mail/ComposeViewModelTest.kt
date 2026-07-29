@@ -6,8 +6,10 @@ import dev.kosslan.mail.core.model.ContactKey
 import dev.kosslan.mail.core.model.ContactSuggestion
 import dev.kosslan.mail.core.model.EmailAddress
 import dev.kosslan.mail.core.model.EmailBody
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.ScheduledMessage
+import dev.kosslan.mail.core.model.ThreadKey
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -177,8 +179,8 @@ class ComposeViewModelTest {
     private fun serverDraftBody(): EmailBody {
         val summary =
             EmailSummary(
-                id = "email-1",
-                threadId = "thread-1",
+                key = EmailKey(ACCOUNT_ID, "email-1"),
+                threadKey = ThreadKey(ACCOUNT_ID, "thread-1"),
                 mailboxIds = setOf("drafts"),
                 keywords = setOf("\$draft"),
                 size = 100,

@@ -29,10 +29,13 @@ internal fun EmailDto.toStoredBody(
     )
 }
 
-internal fun StoredEmailBody.toDomain(json: Json = JmapJson.default): EmailBody {
+internal fun StoredEmailBody.toDomain(
+    localAccountId: String,
+    json: Json = JmapJson.default,
+): EmailBody {
     val email = json.decodeFromString<EmailDto>(payloadJson)
     return EmailBody(
-        summary = email.toStored().toDomain(),
+        summary = email.toStored().toDomain(localAccountId),
         sentAt = email.sentAt?.let(Instant::parse),
         from = email.from.orEmpty().map(EmailAddressDto::toDomain),
         to = email.to.orEmpty().map(EmailAddressDto::toDomain),
@@ -41,7 +44,7 @@ internal fun StoredEmailBody.toDomain(json: Json = JmapJson.default): EmailBody 
         replyTo = email.replyTo.orEmpty().map(EmailAddressDto::toDomain),
         sanitizedHtml = sanitizedHtml,
         plainText = plainText,
-        attachments = email.attachments.map(EmailAttachmentDto::toDomain),
+        attachments = email.attachments.map { it.toDomain(localAccountId) },
         rawBlobId = email.blobId,
         messageId = email.messageId.toHeaderText(),
         references = email.references.toHeaderText(),
@@ -67,7 +70,8 @@ private fun EmailDto.bodyText(parts: List<EmailBodyPartDto>): String? = parts
 
 private fun EmailAddressDto.toDomain(): EmailAddress = EmailAddress(name, email)
 
-private fun EmailAttachmentDto.toDomain(): EmailAttachment = EmailAttachment(
+private fun EmailAttachmentDto.toDomain(localAccountId: String): EmailAttachment = EmailAttachment(
+    localAccountId = localAccountId,
     blobId = blobId,
     type = type,
     name = name,

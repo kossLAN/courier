@@ -14,6 +14,7 @@ import dev.kosslan.mail.core.data.mail.MailRepository
 import dev.kosslan.mail.core.data.session.AccountSessionManager
 import dev.kosslan.mail.core.model.ComposeBodyFormat
 import dev.kosslan.mail.core.model.EmailAddress
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.MailDraft
 import java.time.Instant
 import java.util.Locale
@@ -234,7 +235,7 @@ public class ComposeViewModel @Inject internal constructor(
         val sourceResult =
             action.request.sourceEmailId
                 ?.takeIf { restored == null }
-                ?.let { mailRepository?.emailBody(it) }
+                ?.let { mailRepository?.emailBody(EmailKey(action.accountId, it)) }
         val identities = active.identities.identities.first()
         val identity = identities.defaultIdentity(accountEmail(action.accountId))
         val draft =

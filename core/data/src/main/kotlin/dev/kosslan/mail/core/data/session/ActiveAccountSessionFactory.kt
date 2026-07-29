@@ -48,7 +48,7 @@ internal class ActiveAccountSessionFactory(private val runtime: SessionRuntimeDe
                     remote = resources.client.mailRemoteDataSource,
                     outbox = outbox,
                 ),
-            push = createPushSession(resources, store),
+            push = createPushSession(resources, store, account.id),
         )
     }
 
@@ -156,6 +156,7 @@ internal class ActiveAccountSessionFactory(private val runtime: SessionRuntimeDe
     private fun createPushSession(
         resources: SessionResources,
         store: AccountMailStore,
+        accountId: String,
     ): ActivePushSession = ActivePushSession(
         remote = resources.client.pushRemoteDataSource,
         notificationMailFetcher =
@@ -163,6 +164,7 @@ internal class ActiveAccountSessionFactory(private val runtime: SessionRuntimeDe
                 source = JmapNotificationMailSource(resources.client.mailRemoteDataSource),
                 dedupe = DatabaseNotificationDedupe(store),
                 clock = runtime.clock,
+                accountId = accountId,
             ),
     )
 }

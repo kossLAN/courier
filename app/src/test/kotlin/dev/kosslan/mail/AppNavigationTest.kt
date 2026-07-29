@@ -27,22 +27,11 @@ class AppNavigationTest {
         assertEquals("Launch notes", destination.toMailDeepLink()?.subject)
     }
 
+    // The merged inbox is a destination of its own, so entering it can replace
+    // an existing unified entry without popping the account entry underneath.
     @Test
-    fun `unified pushes serialize their return flag and owning account`() {
-        val destination =
-            MailDestination(
-                emailId = "email-1",
-                threadId = "thread-1",
-                subject = "Launch notes",
-                returnToUnified = true,
-                accountId = "work",
-            )
-
-        assertEquals(
-            """{"emailId":"email-1","threadId":"thread-1","subject":"Launch notes",""" +
-                """"returnToUnified":true,"accountId":"work"}""",
-            Json.encodeToString(destination),
-        )
+    fun `the unified inbox is a destination without arguments`() {
+        assertEquals("{}", Json.encodeToString(UnifiedInboxDestination))
     }
 
     @Test

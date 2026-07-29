@@ -7,11 +7,13 @@ import dev.kosslan.mail.core.database.StoredThread
 import dev.kosslan.mail.core.jmap.EmailDto
 import dev.kosslan.mail.core.jmap.MailboxDto
 import dev.kosslan.mail.core.model.EmailAddress
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.EmailThread
 import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.MailboxRights
+import dev.kosslan.mail.core.model.ThreadKey
 import java.time.Instant
 
 internal fun MailboxDto.toStored(): StoredMailbox = StoredMailbox(
@@ -76,9 +78,9 @@ internal fun EmailDto.toStored(): StoredEmail = StoredEmail(
     hasAttachment = hasAttachment,
 )
 
-internal fun StoredEmail.toDomain(): EmailSummary = EmailSummary(
-    id = id,
-    threadId = threadId,
+internal fun StoredEmail.toDomain(localAccountId: String): EmailSummary = EmailSummary(
+    key = EmailKey(localAccountId, id),
+    threadKey = ThreadKey(localAccountId, threadId),
     mailboxIds = mailboxIds,
     keywords = keywords,
     size = size,
@@ -90,8 +92,8 @@ internal fun StoredEmail.toDomain(): EmailSummary = EmailSummary(
     hasAttachment = hasAttachment,
 )
 
-internal fun StoredEmailPage.toDomain(): EmailPage = EmailPage(
-    emails = emails.map(StoredEmail::toDomain),
+internal fun StoredEmailPage.toDomain(localAccountId: String): EmailPage = EmailPage(
+    emails = emails.map { email -> email.toDomain(localAccountId) },
     queryState = queryState,
     total = total,
 )

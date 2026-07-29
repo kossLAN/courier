@@ -42,10 +42,10 @@ import kotlinx.coroutines.flow.Flow
 public fun MailRoute(
     accountId: String,
     accounts: List<AccountSummary> = emptyList(),
+    composeAccountId: String = accountId,
     initialDeepLink: MailDeepLink? = null,
     initialCompose: Boolean = false,
     initialMailboxId: String? = null,
-    onUnifiedReturn: (() -> Unit)? = null,
     onDeepLinkConsume: () -> Unit = {},
     navigation: MailNavigationActions = MailNavigationActions(),
     viewModel: MailViewModel = hiltViewModel(),
@@ -60,13 +60,17 @@ public fun MailRoute(
     var showDrafts by remember { mutableStateOf(false) }
     var undoDraftId by remember { mutableStateOf<String?>(null) }
     val unknownSender = stringResource(R.string.mail_unknown_sender)
+    // A reply belongs to the server the message came from; outside a
+    // conversation, new mail and the send queue belong to the entry's account.
+    val actingAccountId = state.thread?.selectedSummary?.localAccountId ?: composeAccountId
     val startCompose: (ComposeRequest) -> Unit = { request ->
-        composeViewModel.onAction(ComposeAction.Start(accountId, request, unknownSender))
+        composeViewModel.onAction(ComposeAction.Start(actingAccountId, request, unknownSender))
         composeRequest = request
     }
 
     MailLaunchTargetEffect(
         accountId = accountId,
+        composeAccountId = composeAccountId,
         initialDeepLink = initialDeepLink,
         initialCompose = initialCompose,
         initialMailboxId = initialMailboxId,
@@ -84,7 +88,7 @@ public fun MailRoute(
                 showDrafts -> MailSurfaceKind.DRAFTS
                 else -> MailSurfaceKind.MAIL
             },
-        accountId = accountId,
+        accountId = actingAccountId,
         state = state,
         composeState = composeState,
         composeEffects = composeViewModel.effects,
@@ -97,14 +101,14 @@ public fun MailRoute(
         onScheduledBack = { showScheduled = false },
         onDraftsBack = { showDrafts = false },
         onAction = viewModel::onAction,
-        onUnifiedReturn = unifiedThreadExit(onUnifiedReturn, initialDeepLink, state),
         onCompose = startCompose,
         onOpenSendQueue = { showScheduled = true },
         onOpenDrafts = { showDrafts = true },
         undoDraftId = undoDraftId,
         onDismissQueuedSend = { undoDraftId = null },
         accounts = accounts,
-        accountMailboxes = directory.accountMailboxes.including(accountId, state.mailboxes),
+        accountMailboxes = directory.accountMailboxes.including(accountId, state),
+        activeAccountId = accountId,
         navigation = navigation,
     )
 }
@@ -124,26 +128,15 @@ private fun UndoSendDismissEffect(undoDraftId: String?, onExpire: () -> Unit) {
 /**
  * The graph-scoped directory accumulates one account at a time, so this entry's
  * own tree can still be missing from it on the first frames; its own state
- * already has it.
+ * already has it. The merged inbox owns no account tree to contribute.
  */
 private fun Map<String, List<Mailbox>>.including(
     accountId: String,
-    mailboxes: List<Mailbox>,
-): Map<String, List<Mailbox>> =
-    if (containsKey(accountId)) this else this + (accountId to mailboxes)
-
-/**
- * Returning to the unified inbox is only right while the deep-linked
- * conversation itself is open; threads opened later from this entry's drawer
- * go back to their own message list instead.
- */
-private fun unifiedThreadExit(
-    onUnifiedReturn: (() -> Unit)?,
-    initialDeepLink: MailDeepLink?,
     state: MailUiState,
-): (() -> Unit)? = onUnifiedReturn?.takeIf {
-    initialDeepLink != null &&
-        state.thread?.selectedSummary?.threadId == initialDeepLink.threadId
+): Map<String, List<Mailbox>> = if (state.isUnified() || containsKey(accountId)) {
+    this
+} else {
+    this + (accountId to state.mailboxes)
 }
 
 /**
@@ -155,6 +148,7 @@ private fun unifiedThreadExit(
 @Composable
 private fun MailLaunchTargetEffect(
     accountId: String,
+    composeAccountId: String,
     initialDeepLink: MailDeepLink?,
     initialCompose: Boolean,
     initialMailboxId: String?,
@@ -172,7 +166,7 @@ private fun MailLaunchTargetEffect(
         initialMailboxId,
     ) { mutableStateOf(false) }
     LaunchedEffect(accountId, initialDeepLink, initialCompose, initialMailboxId) {
-        currentOnAction(MailAction.AccountChanged(accountId))
+        currentOnAction(MailAction.AccountChanged(accountId, composeAccountId))
         initialMailboxId?.let { currentOnAction(MailAction.MailboxSelected(it)) }
         if (consumed) return@LaunchedEffect
         consumed = true
@@ -199,7 +193,6 @@ private fun MailSurfaceHost(
     onScheduledBack: () -> Unit,
     onDraftsBack: () -> Unit,
     onAction: (MailAction) -> Unit,
-    onUnifiedReturn: (() -> Unit)?,
     onCompose: (ComposeRequest) -> Unit,
     onOpenSendQueue: () -> Unit,
     onOpenDrafts: () -> Unit,
@@ -207,6 +200,7 @@ private fun MailSurfaceHost(
     onDismissQueuedSend: () -> Unit,
     accounts: List<AccountSummary>,
     accountMailboxes: Map<String, List<Mailbox>>,
+    activeAccountId: String,
     navigation: MailNavigationActions,
 ) {
     AnimatedContent(
@@ -243,7 +237,6 @@ private fun MailSurfaceHost(
                 MailSurface(
                     state = state,
                     onAction = onAction,
-                    onUnifiedReturn = onUnifiedReturn,
                     onCompose = onCompose,
                     onOpenSendQueue = onOpenSendQueue,
                     onOpenDrafts = onOpenDrafts,
@@ -252,7 +245,7 @@ private fun MailSurfaceHost(
                     onDismissQueuedSend = onDismissQueuedSend,
                     accounts = accounts,
                     accountMailboxes = accountMailboxes,
-                    activeAccountId = accountId,
+                    activeAccountId = activeAccountId,
                     navigation = navigation,
                 )
         }
@@ -270,7 +263,6 @@ private enum class MailSurfaceKind {
 private fun MailSurface(
     state: MailUiState,
     onAction: (MailAction) -> Unit,
-    onUnifiedReturn: (() -> Unit)?,
     onCompose: (ComposeRequest) -> Unit,
     onOpenSendQueue: () -> Unit,
     onOpenDrafts: () -> Unit,
@@ -283,7 +275,7 @@ private fun MailSurface(
     navigation: MailNavigationActions,
 ) {
     var showMailboxes by rememberSaveable { mutableStateOf(false) }
-    MailBackHandler(state, showMailboxes, { showMailboxes = false }, onAction, onUnifiedReturn)
+    MailBackHandler(state, showMailboxes, { showMailboxes = false }, onAction)
     AnimatedContent(
         targetState = showMailboxes,
         transitionSpec = { mailContentTransform(if (targetState) -1 else 1) },
@@ -298,7 +290,8 @@ private fun MailSurface(
                     showMailboxes = false
                     // This entry already owns its account's repository, so
                     // staying inside it avoids a navigation round trip that
-                    // would rebuild the list for the mailbox next door.
+                    // would rebuild the list for the mailbox next door. The
+                    // merged inbox owns no account, so it always navigates out.
                     if (selectedAccountId == activeAccountId) {
                         onAction(MailAction.MailboxSelected(mailboxId))
                     } else {
@@ -321,7 +314,6 @@ private fun MailSurface(
                     onDismissQueuedSend()
                 },
                 onDismissSendUndo = onDismissQueuedSend,
-                onThreadExit = onUnifiedReturn,
             )
         }
     }
@@ -333,18 +325,9 @@ private fun MailBackHandler(
     mailboxesVisible: Boolean,
     onCloseMailboxes: () -> Unit,
     onAction: (MailAction) -> Unit,
-    onUnifiedReturn: (() -> Unit)?,
 ) {
     BackHandler(enabled = state.thread != null || mailboxesVisible) {
-        when {
-            mailboxesVisible -> onCloseMailboxes()
-
-            // A mail opened from the unified inbox goes back to it instead
-            // of stopping at the owning account's message list.
-            onUnifiedReturn != null -> onUnifiedReturn()
-
-            else -> onAction(MailAction.BackToInbox)
-        }
+        if (mailboxesVisible) onCloseMailboxes() else onAction(MailAction.BackToInbox)
     }
 }
 

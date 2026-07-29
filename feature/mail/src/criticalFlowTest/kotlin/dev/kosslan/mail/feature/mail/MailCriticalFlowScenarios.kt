@@ -28,9 +28,9 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import dev.kosslan.mail.core.model.AccountSummary
 import dev.kosslan.mail.core.model.ComposeMode
+import dev.kosslan.mail.core.model.EmailKey
 import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.MailboxRights
-import dev.kosslan.mail.core.model.UnifiedEmailSummary
 import dev.kosslan.mail.core.ui.MailTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -126,7 +126,7 @@ abstract class MailCriticalFlowScenarios {
                                             state.page.copy(
                                                 emails =
                                                     state.page.emails.filterNot {
-                                                        it.id == action.emailId
+                                                        it.key == action.email
                                                     },
                                             ),
                                     )
@@ -172,32 +172,37 @@ abstract class MailCriticalFlowScenarios {
             .assertIsDisplayed()
     }
 
+    // The merged inbox is the ordinary message list, so a swipe has to reach
+    // the account the row came from rather than whichever one is selected.
     @Test
-    fun unifiedInboxIdentifiesTheAccountSelectedForAMessage() {
-        var selected: UnifiedEmailSummary? = null
+    fun unifiedInboxSwipesOnTheAccountTheMessageCameFrom() {
+        var deleted: EmailKey? = null
+        val state = previewUnifiedInboxState()
+        val work = state.page.emails.first {
+            it.localAccountId !=
+                state.page.emails[0].localAccountId
+        }
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 MailTheme {
-                    UnifiedInboxScreen(
-                        state = previewUnifiedInboxState(),
+                    MailScreen(
+                        state = state,
+                        onAction = { action ->
+                            if (action is MailAction.DeleteEmail) deleted = action.email
+                        },
                         onOpenMailboxes = {},
-                        onRefresh = {},
-                        onEmailSelect = { selected = it },
-                        onDismissError = {},
-                        onSearchChange = {},
-                        onFilterSelect = {},
-                        onCompose = {},
                     )
                 }
             }
         }
 
+        composeRule.onNodeWithText("Unified inbox").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Personal · person@example.com").assertCountEquals(0)
         composeRule
-            .onAllNodesWithText("Personal · person@example.com")[0]
-            .assertIsDisplayed()
-        composeRule.onNodeWithText("Launch notes and the final checklist").performClick()
+            .onNodeWithTag("email_row_${work.id}")
+            .performTouchInput { swipeLeft() }
 
-        assertEquals("personal", selected?.accountId)
+        composeRule.runOnIdle { assertEquals(work.key, deleted) }
     }
 
     @Test
@@ -233,9 +238,10 @@ abstract class MailCriticalFlowScenarios {
         assertEquals("work" to "work-inbox", opened)
     }
 
+    // A conversation opened from the merged inbox lives inside it, so leaving
+    // it returns to the merged list like any other mailbox.
     @Test
-    fun threadBackReturnsToUnifiedWhenOpenedFromIt() {
-        var returnedToUnified = false
+    fun threadBackReturnsToTheMessageList() {
         var backToInbox = false
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
@@ -246,7 +252,6 @@ abstract class MailCriticalFlowScenarios {
                             if (action == MailAction.BackToInbox) backToInbox = true
                         },
                         onOpenMailboxes = {},
-                        onThreadExit = { returnedToUnified = true },
                     )
                 }
             }
@@ -254,8 +259,7 @@ abstract class MailCriticalFlowScenarios {
 
         composeRule.onNodeWithContentDescription("Back").performClick()
 
-        assertTrue(returnedToUnified)
-        assertFalse(backToInbox)
+        assertTrue(backToInbox)
     }
 
     @Test

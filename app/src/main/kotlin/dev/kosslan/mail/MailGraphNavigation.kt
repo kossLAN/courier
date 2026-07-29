@@ -9,9 +9,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.toRoute
+import dev.kosslan.mail.core.data.session.UNIFIED_ACCOUNT_ID
 import dev.kosslan.mail.feature.mail.MailRoute
 import dev.kosslan.mail.feature.mail.MailboxDirectoryViewModel
-import dev.kosslan.mail.feature.mail.UnifiedInboxRoute
 
 internal fun NavGraphBuilder.mailGraph(
     navController: NavHostController,
@@ -28,7 +28,7 @@ internal fun NavGraphBuilder.mailGraph(
             onAccountSelect,
             onNotificationConsume,
         )
-        unifiedInboxDestination(navController, appState, onAccountSelect)
+        unifiedInboxDestination(navController, appState, accountId, onAccountSelect)
     }
 }
 
@@ -47,12 +47,6 @@ private fun NavGraphBuilder.mailDestination(
             initialDeepLink = destination.toMailDeepLink(),
             initialCompose = destination.compose,
             initialMailboxId = destination.mailboxId,
-            onUnifiedReturn =
-                if (destination.returnToUnified) {
-                    { navController.popBackStack() }
-                } else {
-                    null
-                },
             onDeepLinkConsume = onNotificationConsume,
             navigation =
                 mailNavigationActions(
@@ -67,31 +61,17 @@ private fun NavGraphBuilder.mailDestination(
 private fun NavGraphBuilder.unifiedInboxDestination(
     navController: NavHostController,
     appState: AppUiState,
+    accountId: String,
     onAccountSelect: (String) -> Unit,
 ) {
     composable<UnifiedInboxDestination> { entry ->
-        UnifiedInboxRoute(
+        MailRoute(
+            accountId = UNIFIED_ACCOUNT_ID,
             accounts = appState.accounts,
-            onEmailSelect = { attributed ->
-                onAccountSelect(attributed.accountId)
-                // Push on top of the unified entry so back returns to it.
-                navController.navigate(
-                    MailDestination(
-                        emailId = attributed.email.id,
-                        threadId = attributed.email.threadId,
-                        subject = attributed.email.subject,
-                        returnToUnified = true,
-                        accountId = attributed.accountId,
-                    ),
-                ) { launchSingleTop = true }
-            },
-            onCompose = {
-                // Push like an email open so closing compose lands back on
-                // the unified list instead of popping it.
-                navController.navigate(
-                    MailDestination(compose = true, returnToUnified = true),
-                ) { launchSingleTop = true }
-            },
+            // The merged inbox is not an account, so new mail and the send
+            // queue go out on the default account; a reply still uses the
+            // account that owns the message.
+            composeAccountId = appState.composeAccountId(accountId),
             navigation =
                 mailNavigationActions(
                     navController = navController,
@@ -101,6 +81,11 @@ private fun NavGraphBuilder.unifiedInboxDestination(
         )
     }
 }
+
+private fun AppUiState.composeAccountId(fallbackAccountId: String): String =
+    accounts.firstOrNull { it.isDefault && it.id in connectedAccountIds }?.id
+        ?: connectedAccountId
+        ?: fallbackAccountId
 
 /**
  * One shared drawer directory for the whole mail graph; per-entry view models
