@@ -38,7 +38,18 @@
     <string name="calendar_field_ends">Ends</string>
     <string name="calendar_field_notes">Notes</string>
     <string name="calendar_picker_confirm">OK</string>
-    <string name="calendar_field_reminder">Reminder (minutes)</string>
+    <string name="calendar_section_schedule">Schedule</string>
+    <string name="calendar_section_details">Details</string>
+    <string name="calendar_section_guests">Guests</string>
+    <string name="calendar_reminder_label">Reminder</string>
+    <string name="calendar_reminder_none">None</string>
+    <string name="calendar_reminder_at_start">At start time</string>
+    <plurals name="calendar_reminder_minutes_before">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
+    </plurals>
+    <string name="calendar_reminder_hour_before">1 hour before</string>
+    <string name="calendar_reminder_day_before">1 day before</string>
     <string name="calendar_field_attendees">Attendee emails</string>
     <string name="calendar_attendees_help">Separate multiple addresses with commas.</string>
     <string name="calendar_field_progress">Task status</string>

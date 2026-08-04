@@ -2,10 +2,13 @@ package dev.kosslan.mail.feature.mail
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -40,6 +43,7 @@ import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.MailboxDrawerWidth
 import dev.kosslan.mail.core.model.MailboxRights
 import dev.kosslan.mail.core.ui.MailTheme
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -158,8 +162,12 @@ abstract class MailCriticalFlowScenarios {
             }
         }
 
-        // e1 starts unread, so the read-toggle swipe marks it read.
-        composeRule.onNodeWithTag("email_row_e1").performTouchInput { swipeRight() }
+        // e1 starts unread, so the read-toggle swipe marks it read. The swipe
+        // starts just past the drawer's edge strip, which rows leave alone,
+        // and crosses enough of the row to count as a full swipe.
+        composeRule.onNodeWithTag("email_row_e1").performTouchInput {
+            swipeRight(startX = left + (right - left) * ROW_SWIPE_START_FRACTION, endX = right)
+        }
         composeRule.runOnIdle {
             assertTrue(actions.any { it is MailAction.MarkRead && it.email.id == "e1" })
             assertEquals(listOf("e1", "e2", "e3"), state.page.emails.map { it.id })
@@ -472,7 +480,7 @@ private fun ComposeContentTestRule.openDrawerWidthFraction(): Float {
     return drawer / root
 }
 
-/** The real mail surface with its drawer, so back exercises the live wiring. */
+/** The mail surface under the app drawer, mirroring the production layering. */
 @Composable
 private fun MailSurfaceUnderTest(
     state: MailUiState,
@@ -481,21 +489,28 @@ private fun MailSurfaceUnderTest(
 ) {
     CompositionLocalProvider(LocalInspectionMode provides true) {
         MailTheme {
-            MailSurface(
-                state = state,
-                onAction = onAction,
-                onCompose = {},
-                onOpenSendQueue = {},
-                onOpenDrafts = {},
-                undoDraftId = null,
-                onCancelQueuedSend = {},
-                onDismissQueuedSend = {},
+            val drawerState = rememberDrawerState(DrawerValue.Closed)
+            val scope = rememberCoroutineScope()
+            AppNavigationDrawerScaffold(
                 accounts = listOf(testAccount("personal", "Personal")),
                 accountMailboxes = mapOf("personal" to previewInboxState().mailboxes),
-                activeAccountId = "personal",
                 navigation = MailNavigationActions(),
                 drawerWidth = width,
-            )
+                onMailboxSelect = { _, _ -> },
+                drawerState = drawerState,
+            ) {
+                MailSurface(
+                    state = state,
+                    onAction = onAction,
+                    onCompose = {},
+                    onOpenSendQueue = {},
+                    onOpenDrafts = {},
+                    undoDraftId = null,
+                    onCancelQueuedSend = {},
+                    onDismissQueuedSend = {},
+                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                )
+            }
         }
     }
 }
@@ -527,3 +542,6 @@ private fun testMailbox(id: String, name: String): Mailbox = Mailbox(
 
 /** Rounding to whole pixels moves the measured fraction by a hair. */
 private const val WIDTH_TOLERANCE = 0.01f
+
+/** Past the drawer edge strip, but early enough to cross the full-swipe bar. */
+private const val ROW_SWIPE_START_FRACTION = 0.15f

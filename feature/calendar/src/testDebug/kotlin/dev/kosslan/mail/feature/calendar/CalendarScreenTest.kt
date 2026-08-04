@@ -286,7 +286,7 @@ class CalendarScreenTest {
         }
 
         composeRule.onNodeWithText("Mon").fetchSemanticsNode()
-        val occurrenceCount = composeRule.onNodeWithText("Occurrences")
+        val occurrenceCount = composeRule.onNodeWithContentDescription("Occurrences")
         occurrenceCount.performScrollTo()
         occurrenceCount.performTextClearance()
         occurrenceCount.performTextInput("8")

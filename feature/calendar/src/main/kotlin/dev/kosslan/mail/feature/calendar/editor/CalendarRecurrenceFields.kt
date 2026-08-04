@@ -1,6 +1,7 @@
 package dev.kosslan.mail.feature.calendar.editor
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,22 +26,16 @@ import dev.kosslan.mail.feature.calendar.R
 
 @Composable
 internal fun EditorRecurrence(editor: CalendarEditorUiState, onAction: (CalendarAction) -> Unit) {
-    Column {
-        Text(
-            stringResource(R.string.calendar_recurrence),
-            style = MaterialTheme.typography.labelLarge,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FrequencyChips(editor, onAction)
         if (editor.recurrenceFrequency != null) {
-            OutlinedTextField(
+            EditorFieldRow(
+                label = stringResource(R.string.calendar_recurrence_interval),
                 value = editor.recurrenceInterval,
                 onValueChange = {
                     onAction(CalendarAction.EditorRecurrenceIntervalChanged(it))
                 },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.calendar_recurrence_interval)) },
                 isError = editor.validationError == CalendarEditorError.RECURRENCE,
-                singleLine = true,
             )
             RecurrencePattern(editor, onAction)
             RecurrenceEnd(editor, onAction)
@@ -103,15 +98,13 @@ private fun WeekDayChips(editor: CalendarEditorUiState, onAction: (CalendarActio
 
 @Composable
 private fun MonthlyPattern(editor: CalendarEditorUiState, onAction: (CalendarAction) -> Unit) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (editor.recurrenceFrequency == CalendarRecurrenceFrequency.YEARLY) {
-            OutlinedTextField(
+            EditorFieldRow(
+                label = stringResource(R.string.calendar_recurrence_month),
                 value = editor.recurrenceMonth,
                 onValueChange = { onAction(CalendarAction.EditorRecurrenceMonthChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.calendar_recurrence_month)) },
                 isError = editor.validationError == CalendarEditorError.RECURRENCE,
-                singleLine = true,
             )
         }
         Row {
@@ -126,13 +119,11 @@ private fun MonthlyPattern(editor: CalendarEditorUiState, onAction: (CalendarAct
             }
         }
         if (editor.recurrenceMonthlyMode == CalendarMonthlyMode.DAY) {
-            OutlinedTextField(
+            EditorFieldRow(
+                label = stringResource(R.string.calendar_recurrence_month_day),
                 value = editor.recurrenceMonthDay,
                 onValueChange = { onAction(CalendarAction.EditorRecurrenceMonthDayChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.calendar_recurrence_month_day)) },
                 isError = editor.validationError == CalendarEditorError.RECURRENCE,
-                singleLine = true,
             )
         } else {
             NthPattern(editor, onAction)
@@ -172,10 +163,11 @@ private fun NthPattern(editor: CalendarEditorUiState, onAction: (CalendarAction)
 
 @Composable
 private fun RecurrenceEnd(editor: CalendarEditorUiState, onAction: (CalendarAction) -> Unit) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.calendar_recurrence_ends),
-            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
         )
         LazyRow {
             items(CalendarRecurrenceEnd.entries) { end ->
@@ -188,27 +180,23 @@ private fun RecurrenceEnd(editor: CalendarEditorUiState, onAction: (CalendarActi
         }
         when (editor.recurrenceEnd) {
             CalendarRecurrenceEnd.ON ->
-                OutlinedTextField(
+                EditorFieldRow(
+                    label = stringResource(R.string.calendar_recurrence_until_date),
                     value = editor.recurrenceUntilDate,
                     onValueChange = {
                         onAction(CalendarAction.EditorRecurrenceUntilChanged(it))
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.calendar_recurrence_until_date)) },
                     isError = editor.validationError == CalendarEditorError.RECURRENCE,
-                    singleLine = true,
                 )
 
             CalendarRecurrenceEnd.AFTER ->
-                OutlinedTextField(
+                EditorFieldRow(
+                    label = stringResource(R.string.calendar_recurrence_count),
                     value = editor.recurrenceCount,
                     onValueChange = {
                         onAction(CalendarAction.EditorRecurrenceCountChanged(it))
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.calendar_recurrence_count)) },
                     isError = editor.validationError == CalendarEditorError.RECURRENCE,
-                    singleLine = true,
                 )
 
             CalendarRecurrenceEnd.NEVER -> Unit

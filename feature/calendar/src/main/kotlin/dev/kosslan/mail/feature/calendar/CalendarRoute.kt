@@ -58,6 +58,9 @@ public fun CalendarRoute(onBack: () -> Unit, viewModel: CalendarViewModel = hilt
             isSaving = state.isMutating,
             onAction = viewModel::onAction,
             display = state.display,
+            // The screen snackbar sits behind this modal sheet, so a save
+            // failure has to surface inside the form to be seen at all.
+            error = state.error,
         )
     }
     state.scopeRequest?.let { request ->

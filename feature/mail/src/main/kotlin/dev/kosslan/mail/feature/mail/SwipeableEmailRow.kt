@@ -3,7 +3,10 @@ package dev.kosslan.mail.feature.mail
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -26,7 +30,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +79,7 @@ internal fun SwipeEmailListItem(
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var rowWidth by remember { mutableIntStateOf(0) }
+    var rowLeftInRoot by remember { mutableFloatStateOf(0f) }
     val close: () -> Unit = { scope.launch { offset.animateTo(0f) } }
     // The gesture only restarts when a direction's availability flips; the
     // action lists themselves are read through snapshots so a settling swipe
@@ -83,6 +91,7 @@ internal fun SwipeEmailListItem(
             modifier
                 .testTag("email_row_${email.id}")
                 .onSizeChanged { rowWidth = it.width }
+                .onGloballyPositioned { rowLeftInRoot = it.positionInRoot().x }
                 .clip(shape)
                 .emailSwipeGestures(
                     offset = offset,
@@ -91,6 +100,7 @@ internal fun SwipeEmailListItem(
                     leftActions = { currentLeft },
                     rightActions = { currentRight },
                     rowWidth = { rowWidth },
+                    rowLeftInRoot = { rowLeftInRoot },
                 ),
     ) {
         SwipeActionButtons(
@@ -175,6 +185,10 @@ private fun rowSwipeActions(
  * Claims horizontal drags for the row and settles them on release: past most
  * of the row runs the direction's first action, past half the buttons rests
  * revealed, anything less springs shut.
+ *
+ * A gesture that starts inside the screen's drawer edge is left entirely
+ * untouched — declined at the down event, before any slop is consumed — so
+ * the navigation drawer's own draggable can take it and follow the finger.
  */
 private fun Modifier.emailSwipeGestures(
     offset: Animatable<Float, *>,
@@ -183,31 +197,45 @@ private fun Modifier.emailSwipeGestures(
     leftActions: () -> List<RowSwipeAction>,
     rightActions: () -> List<RowSwipeAction>,
     rowWidth: () -> Int,
+    rowLeftInRoot: () -> Float,
 ): Modifier = pointerInput(leftEnabled, rightEnabled) {
     if (!leftEnabled && !rightEnabled) return@pointerInput
     val buttonWidth = SWIPE_ACTION_WIDTH.toPx()
+    val drawerEdge = DRAWER_OPEN_EDGE_WIDTH.toPx()
+    val clamp = { value: Float ->
+        val width = rowWidth().toFloat()
+        value.coerceIn(
+            if (leftEnabled) -width else 0f,
+            if (rightEnabled) width else 0f,
+        )
+    }
     coroutineScope {
-        detectHorizontalDragGestures(
-            onDragEnd = {
-                launch {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (rowLeftInRoot() + down.position.x < drawerEdge) return@awaitEachGesture
+            val drag =
+                awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                    change.consume()
+                    launch { offset.snapTo(clamp(offset.value + overSlop)) }
+                } ?: return@awaitEachGesture
+            val completed =
+                horizontalDrag(drag.id) { change ->
+                    val delta = change.positionChange().x
+                    change.consume()
+                    launch { offset.snapTo(clamp(offset.value + delta)) }
+                }
+            launch {
+                if (completed) {
                     offset.settleSwipe(
                         width = rowWidth().toFloat(),
                         revealWidth = buttonWidth,
                         leftActions = leftActions(),
                         rightActions = rightActions(),
                     )
+                } else {
+                    offset.animateTo(0f)
                 }
-            },
-            onDragCancel = { launch { offset.animateTo(0f) } },
-        ) { change, dragAmount ->
-            change.consume()
-            val width = rowWidth().toFloat()
-            val target =
-                (offset.value + dragAmount).coerceIn(
-                    if (leftEnabled) -width else 0f,
-                    if (rightEnabled) width else 0f,
-                )
-            launch { offset.snapTo(target) }
+            }
         }
     }
 }

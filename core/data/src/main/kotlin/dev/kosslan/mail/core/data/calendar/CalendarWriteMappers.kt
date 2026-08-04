@@ -19,17 +19,21 @@ internal fun CalendarEventDraft.toJson(
     includeCalendar: Boolean = true,
     includeRecurrence: Boolean = true,
 ): JsonObject = buildJsonObject {
+    val isUpdate = uid == null
     put("@type", if (type == CalendarItemType.TASK) "Task" else "Event")
     uid?.let { put("uid", it) }
     if (includeCalendar) {
         put("calendarIds", buildJsonObject { put(calendar.id, true) })
     }
     put("title", title)
-    putNullable("description", description)
-    putLocations(location, isUpdate = uid == null)
+    // Like locations below: an update clears a removed value with an explicit
+    // null, while a create omits the property — RFC 8620 forbids null values
+    // inside /set create objects.
+    putNullable("description", description, clearWithNull = isUpdate)
+    putLocations(location, isUpdate = isUpdate)
     put("start", start.format(WIRE_LOCAL_DATE_TIME))
     put("duration", calendarDuration(durationMinutes, isAllDay))
-    putNullable("timeZone", timeZone)
+    putNullable("timeZone", timeZone, clearWithNull = isUpdate)
     put("showWithoutTime", isAllDay)
     if (includeRecurrence) {
         val rule = recurrence
@@ -40,8 +44,8 @@ internal fun CalendarEventDraft.toJson(
         }
     }
     if (type == CalendarItemType.TASK) {
-        putNullable("progress", progress)
-        putNullable("due", due?.format(WIRE_LOCAL_DATE_TIME))
+        putNullable("progress", progress, clearWithNull = isUpdate)
+        putNullable("due", due?.format(WIRE_LOCAL_DATE_TIME), clearWithNull = isUpdate)
         priority?.let { put("priority", it) }
         percentComplete?.let { put("percentComplete", it) }
     }
@@ -179,11 +183,12 @@ private fun calendarDuration(minutes: Long, allDay: Boolean): String {
 private fun kotlinx.serialization.json.JsonObjectBuilder.putNullable(
     name: String,
     value: String?,
+    clearWithNull: Boolean,
 ) {
-    if (value == null) {
-        put(name, JsonNull)
-    } else {
+    if (value != null) {
         put(name, JsonPrimitive(value))
+    } else if (clearWithNull) {
+        put(name, JsonNull)
     }
 }
 

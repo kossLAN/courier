@@ -76,6 +76,19 @@ class CalendarWriteMappersTest {
     }
 
     @Test
+    fun `create omits null-valued properties that updates clear with null`() {
+        val create =
+            draft().copy(description = null, timeZone = null).toJson(uid = "event-uid")
+        val update = draft().copy(description = null, timeZone = null).toJson()
+
+        // RFC 8620 forbids null values inside /set create objects.
+        assertEquals(false, create.containsKey("description"))
+        assertEquals(false, create.containsKey("timeZone"))
+        assertSame(JsonNull, update.getValue("description"))
+        assertSame(JsonNull, update.getValue("timeZone"))
+    }
+
+    @Test
     fun `recurrence mapper retains advanced JSCalendar selectors`() {
         val payload =
             draft().copy(

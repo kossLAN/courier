@@ -1,25 +1,21 @@
 package dev.kosslan.mail.feature.mail
 
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.kosslan.mail.core.model.AccountSummary
 import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.MailboxDrawerWidth
-import kotlin.math.abs
 
 /**
  * Holds the mailbox directory as a horizontal drawer over [content].
@@ -61,78 +57,35 @@ internal fun MailboxDrawer(
         },
         modifier = modifier,
         drawerState = drawerState,
-        // Gestures stay off while closed so a full-surface drag can never
-        // steal the rows' swipe actions; opening belongs to the start-edge
-        // swipe alone (see [drawerOpenEdgeSwipe]). While open they enable
-        // swiping the drawer away and the scrim's tap-to-close.
-        gesturesEnabled = drawerState.isOpen,
+        // The drawer's own draggable is what makes opening and closing follow
+        // the finger. It only ever sees drags nothing else claimed: list rows
+        // consume their swipe-action drags first, except inside the start-edge
+        // strip they leave to the drawer (see the rows' edge dead zone).
+        gesturesEnabled = true,
         content = content,
     )
 }
 
 /**
- * Claims rightward drags that start inside the screen's start edge and opens
- * the mailbox drawer for them, following the classic DrawerLayout edge
- * gesture. It watches the Initial pass so everything underneath keeps
- * working: taps and vertical scrolls pass through untouched, and a row's own
- * swipe action only loses the pointer once the drag is claimed for the
- * drawer.
+ * Marks the drawer's open-edge strip as app-owned, the same way DrawerLayout
+ * excludes its drag edge from system gestures. Without it, gesture navigation
+ * claims the edge swipe as back while the app still sees enough of the
+ * pointer stream to move the drawer — ending with the drawer twitching and
+ * back firing at once. Android honors at most ~200dp of exclusion per edge,
+ * so swipes high on the screen can still fall to the system; the drawer then
+ * simply stays closed for them. The strip carries no pointer input of its
+ * own, so it never blocks the content underneath.
  */
-internal fun Modifier.drawerOpenEdgeSwipe(enabled: Boolean, onOpen: () -> Unit): Modifier =
-    if (!enabled) {
-        this
-    } else {
-        pointerInput(Unit) {
-            awaitEachGesture {
-                val down = awaitFirstDown(pass = PointerEventPass.Initial)
-                if (down.position.x > DRAWER_OPEN_EDGE_WIDTH.toPx()) return@awaitEachGesture
-                if (awaitRightwardDragPastSlop(down.id, viewConfiguration.touchSlop)) {
-                    onOpen()
-                    claimRemainingGesture(down.id)
-                }
-            }
-        }
-    }
-
-/**
- * Waits for the pointer to travel a rightward touch slop, giving up on
- * release, on a leftward drag, or once the motion is predominantly vertical.
- */
-private suspend fun AwaitPointerEventScope.awaitRightwardDragPastSlop(
-    pointer: PointerId,
-    touchSlop: Float,
-): Boolean {
-    var totalX = 0f
-    var totalY = 0f
-    var change = awaitPointerChange(pointer)
-    while (change != null) {
-        totalX += change.positionChange().x
-        totalY += change.positionChange().y
-        val vertical = abs(totalY) > touchSlop && abs(totalY) > abs(totalX)
-        if (vertical || totalX < -touchSlop) break
-        if (totalX > touchSlop) {
-            change.consume()
-            return true
-        }
-        change = awaitPointerChange(pointer)
-    }
-    return false
+@Composable
+internal fun BoxScope.DrawerEdgeGestureExclusion() {
+    Box(
+        Modifier
+            .align(Alignment.CenterStart)
+            .fillMaxHeight()
+            .width(DRAWER_OPEN_EDGE_WIDTH)
+            .systemGestureExclusion(),
+    )
 }
-
-/** Consumes the rest of the gesture so no row underneath also swipes. */
-private suspend fun AwaitPointerEventScope.claimRemainingGesture(pointer: PointerId) {
-    while (true) {
-        val change = awaitPointerChange(pointer) ?: return
-        change.consume()
-    }
-}
-
-private suspend fun AwaitPointerEventScope.awaitPointerChange(
-    pointer: PointerId,
-): PointerInputChange? = awaitPointerEvent(PointerEventPass.Initial)
-    .changes
-    .firstOrNull { it.id == pointer }
-    ?.takeIf { it.pressed }
 
 /** The one place the configured widths become actual screen fractions. */
 internal val MailboxDrawerWidth.fraction: Float
@@ -145,7 +98,11 @@ internal val MailboxDrawerWidth.fraction: Float
 private const val PARTIAL_DRAWER_WIDTH_FRACTION = 0.75f
 private const val FULL_DRAWER_WIDTH_FRACTION = 1f
 
-/** Matches DrawerLayout's historical edge-grab region. */
-private val DRAWER_OPEN_EDGE_WIDTH = 24.dp
+/**
+ * The start-edge strip reserved for opening the drawer, matching
+ * DrawerLayout's historical edge-grab region. List rows leave drags starting
+ * inside it to the drawer.
+ */
+internal val DRAWER_OPEN_EDGE_WIDTH = 24.dp
 
 internal const val MAILBOX_DRAWER_TEST_TAG = "mailbox_drawer"

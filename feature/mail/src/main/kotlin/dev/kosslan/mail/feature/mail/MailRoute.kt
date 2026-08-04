@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Text
@@ -47,21 +48,17 @@ import kotlinx.coroutines.launch
 @Composable
 public fun MailRoute(
     accountId: String,
-    accounts: List<AccountSummary> = emptyList(),
     composeAccountId: String = accountId,
     initialDeepLink: MailDeepLink? = null,
     initialCompose: Boolean = false,
     initialMailboxId: String? = null,
     onDeepLinkConsume: () -> Unit = {},
-    navigation: MailNavigationActions = MailNavigationActions(),
-    drawerWidth: MailboxDrawerWidth = MailboxDrawerWidth.PARTIAL,
+    onOpenDrawer: () -> Unit = {},
     viewModel: MailViewModel = hiltViewModel(),
     composeViewModel: ComposeViewModel = hiltViewModel(),
-    directoryViewModel: MailboxDirectoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composeState by composeViewModel.state.collectAsStateWithLifecycle()
-    val directory by directoryViewModel.state.collectAsStateWithLifecycle()
     var composeRequest by remember { mutableStateOf<ComposeRequest?>(null) }
     var showScheduled by remember { mutableStateOf(false) }
     var showDrafts by remember { mutableStateOf(false) }
@@ -113,11 +110,7 @@ public fun MailRoute(
         onOpenDrafts = { showDrafts = true },
         undoDraftId = undoDraftId,
         onDismissQueuedSend = { undoDraftId = null },
-        accounts = accounts,
-        accountMailboxes = directory.accountMailboxes.including(accountId, state),
-        activeAccountId = accountId,
-        navigation = navigation,
-        drawerWidth = drawerWidth,
+        onOpenDrawer = onOpenDrawer,
     )
 }
 
@@ -131,20 +124,6 @@ private fun UndoSendDismissEffect(undoDraftId: String?, onExpire: () -> Unit) {
             currentOnExpire()
         }
     }
-}
-
-/**
- * The graph-scoped directory accumulates one account at a time, so this entry's
- * own tree can still be missing from it on the first frames; its own state
- * already has it. The merged inbox owns no account tree to contribute.
- */
-private fun Map<String, List<Mailbox>>.including(
-    accountId: String,
-    state: MailUiState,
-): Map<String, List<Mailbox>> = if (state.isUnified() || containsKey(accountId)) {
-    this
-} else {
-    this + (accountId to state.mailboxes)
 }
 
 /**
@@ -206,11 +185,7 @@ private fun MailSurfaceHost(
     onOpenDrafts: () -> Unit,
     undoDraftId: String?,
     onDismissQueuedSend: () -> Unit,
-    accounts: List<AccountSummary>,
-    accountMailboxes: Map<String, List<Mailbox>>,
-    activeAccountId: String,
-    navigation: MailNavigationActions,
-    drawerWidth: MailboxDrawerWidth,
+    onOpenDrawer: () -> Unit,
 ) {
     AnimatedContent(
         targetState = surface,
@@ -252,11 +227,7 @@ private fun MailSurfaceHost(
                     undoDraftId = undoDraftId,
                     onCancelQueuedSend = { onComposeAction(ComposeAction.CancelQueuedSend(it)) },
                     onDismissQueuedSend = onDismissQueuedSend,
-                    accounts = accounts,
-                    accountMailboxes = accountMailboxes,
-                    activeAccountId = activeAccountId,
-                    navigation = navigation,
-                    drawerWidth = drawerWidth,
+                    onOpenDrawer = onOpenDrawer,
                 )
         }
     }
@@ -269,7 +240,10 @@ private enum class MailSurfaceKind {
     DRAFTS,
 }
 
-/** The message list under its mailbox drawer, with back wired between them. */
+/**
+ * The message list and its conversation rung. The navigation drawer lives
+ * above the whole navigation host, so this surface only asks for it to open.
+ */
 @Composable
 internal fun MailSurface(
     state: MailUiState,
@@ -280,79 +254,26 @@ internal fun MailSurface(
     undoDraftId: String?,
     onCancelQueuedSend: (String) -> Unit,
     onDismissQueuedSend: () -> Unit,
-    accounts: List<AccountSummary>,
-    accountMailboxes: Map<String, List<Mailbox>>,
-    activeAccountId: String?,
-    navigation: MailNavigationActions,
-    drawerWidth: MailboxDrawerWidth,
+    onOpenDrawer: () -> Unit,
 ) {
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
-    val closeDrawer = { scope.launch { drawerState.close() } }
-    MailboxDrawer(
-        drawerState = drawerState,
-        width = drawerWidth,
-        accounts = accounts,
-        accountMailboxes = accountMailboxes,
-        onClose = { closeDrawer() },
-        onMailboxSelect = { selectedAccountId, mailboxId ->
-            closeDrawer()
-            // This entry already owns its account's repository, so staying
-            // inside it avoids a navigation round trip that would rebuild the
-            // list for the mailbox next door. The merged inbox owns no account,
-            // so it always navigates out.
-            if (selectedAccountId == activeAccountId) {
-                onAction(MailAction.MailboxSelected(mailboxId))
-            } else {
-                navigation.onOpenAccountMailbox(selectedAccountId, mailboxId)
-            }
-        },
-        navigation = navigation,
-    ) {
-        MailScreen(
-            state = state,
-            onAction = onAction,
-            onOpenMailboxes = { scope.launch { drawerState.open() } },
-            modifier =
-                Modifier.drawerOpenEdgeSwipe(
-                    enabled = state.thread == null,
-                    onOpen = { scope.launch { drawerState.open() } },
-                ),
-            onCompose = onCompose,
-            onOpenSendQueue = onOpenSendQueue,
-            onOpenDrafts = onOpenDrafts,
-            pendingSendUndoAvailable = undoDraftId != null,
-            onUndoSend = {
-                undoDraftId?.let(onCancelQueuedSend)
-                onDismissQueuedSend()
-            },
-            onDismissSendUndo = onDismissQueuedSend,
-        )
-    }
-    MailBackHandler(
-        threadOpen = state.thread != null,
-        drawerOpen = drawerState.isOpen,
+    MailScreen(
+        state = state,
         onAction = onAction,
+        onOpenMailboxes = onOpenDrawer,
+        onCompose = onCompose,
+        onOpenSendQueue = onOpenSendQueue,
+        onOpenDrafts = onOpenDrafts,
+        pendingSendUndoAvailable = undoDraftId != null,
+        onUndoSend = {
+            undoDraftId?.let(onCancelQueuedSend)
+            onDismissQueuedSend()
+        },
+        onDismissSendUndo = onDismissQueuedSend,
     )
-}
-
-/**
- * Back only ever climbs out of an open conversation; the drawer is
- * deliberately outside its reach and closes from the scrim, a swipe, or a
- * selection instead. Composed after [MailboxDrawer] so this callback
- * registers later and outranks the predictive-back handling
- * `ModalNavigationDrawer` installs while open — otherwise back would close
- * the drawer anyway. With nothing open it stays disabled, letting back reach
- * the navigation host like any other screen.
- */
-@Composable
-private fun MailBackHandler(
-    threadOpen: Boolean,
-    drawerOpen: Boolean,
-    onAction: (MailAction) -> Unit,
-) {
-    BackHandler(enabled = threadOpen || drawerOpen) {
-        if (!drawerOpen && threadOpen) onAction(MailAction.BackToInbox)
+    // Back climbs out of an open conversation; anything further is the
+    // navigation host's business, and the drawer never reacts to back at all.
+    BackHandler(enabled = state.thread != null) {
+        onAction(MailAction.BackToInbox)
     }
 }
 

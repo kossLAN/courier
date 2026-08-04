@@ -27,7 +27,6 @@
     <string name="calendar_field_location">Ubicación</string>
     <string name="calendar_field_notes">Notas</string>
     <string name="calendar_field_progress" tools:ignore="Typos">Task status</string>
-    <string name="calendar_field_reminder" tools:ignore="Typos">Reminder (minutes)</string>
     <string name="calendar_field_starts" tools:ignore="Typos">Starts</string>
     <string name="calendar_field_title" tools:ignore="Typos">Title</string>
     <plurals name="calendar_guest_count" tools:ignore="Typos">
@@ -69,7 +68,16 @@
     <string name="calendar_recurrence_weekly">Semanal</string>
     <string name="calendar_recurrence_yearly">Anual</string>
     <string name="calendar_refresh" tools:ignore="Typos">Refresh</string>
+    <string name="calendar_reminder_at_start" tools:ignore="Typos">At start time</string>
+    <string name="calendar_reminder_day_before" tools:ignore="Typos">1 day before</string>
+    <string name="calendar_reminder_hour_before" tools:ignore="Typos">1 hour before</string>
+    <string name="calendar_reminder_label" tools:ignore="Typos">Reminder</string>
     <string name="calendar_reminder_minutes" tools:ignore="Typos">%1$d min reminder</string>
+    <plurals name="calendar_reminder_minutes_before" tools:ignore="Typos">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
+    </plurals>
+    <string name="calendar_reminder_none" tools:ignore="Typos">None</string>
     <string name="calendar_repeating_event" tools:ignore="Typos">Repeating event</string>
     <string name="calendar_rsvp">Tu respuesta</string>
     <string name="calendar_rsvp_accept">Aceptar</string>
@@ -80,6 +88,9 @@
     <string name="calendar_scope_this" tools:ignore="Typos">This event</string>
     <string name="calendar_scope_this_and_future">Este evento y los siguientes</string>
     <string name="calendar_search_hint" tools:ignore="Typos">Search events</string>
+    <string name="calendar_section_details" tools:ignore="Typos">Details</string>
+    <string name="calendar_section_guests" tools:ignore="Typos">Guests</string>
+    <string name="calendar_section_schedule" tools:ignore="Typos">Schedule</string>
     <string name="calendar_shared" tools:ignore="Typos">Shared</string>
     <string name="calendar_shared_section" tools:ignore="Typos">Shared</string>
     <string name="calendar_single_day_time" tools:ignore="Typos">%1$s · %2$s – %3$s</string>

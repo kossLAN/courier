@@ -35,6 +35,15 @@ internal data class CalendarDisplayConfig(
     val showTasks: Boolean = true,
 )
 
+/** One canonical user-facing message per failure kind. */
+internal fun CalendarError.messageResource(): Int = when (this) {
+    CalendarError.AUTHENTICATION -> R.string.calendar_error_authentication
+    CalendarError.NETWORK -> R.string.calendar_error_network
+    CalendarError.SERVER -> R.string.calendar_error_server
+    CalendarError.STORAGE -> R.string.calendar_error_storage
+    CalendarError.UNSUPPORTED -> R.string.calendar_error_unsupported
+}
+
 internal enum class CalendarError {
     AUTHENTICATION,
     NETWORK,

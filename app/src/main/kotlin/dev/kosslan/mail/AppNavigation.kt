@@ -3,14 +3,19 @@ package dev.kosslan.mail
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
+import dev.kosslan.mail.feature.mail.AppNavigationDrawer
 import dev.kosslan.mail.feature.mail.MailDeepLink
 import dev.kosslan.mail.feature.mail.MailNavigationActions
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -57,31 +62,43 @@ internal fun AccountNavHost(
             navController.navigateToMail(target.toMailDestination())
         }
     }
-    NavHost(
-        navController = navController,
-        startDestination = MailGraph,
-        enterTransition = {
-            fadeIn(tween(NAVIGATION_FADE_IN_MILLIS))
-        },
-        exitTransition = {
-            fadeOut(tween(NAVIGATION_FADE_OUT_MILLIS))
-        },
-        popEnterTransition = {
-            fadeIn(tween(NAVIGATION_FADE_IN_MILLIS))
-        },
-        popExitTransition = {
-            fadeOut(tween(NAVIGATION_FADE_OUT_MILLIS))
-        },
+    val navigation = mailNavigationActions(navController, onAccountSelect)
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    // One drawer above the whole navigation host: every destination shares the
+    // same pull-out, the same animation, and the same always-warm directory.
+    AppNavigationDrawer(
+        accounts = appState.accounts,
+        navigation = navigation,
+        drawerWidth = appState.appearance.mailboxDrawerWidth,
+        onMailboxSelect = navigation.onOpenAccountMailbox,
+        drawerState = drawerState,
     ) {
-        mailGraph(
+        NavHost(
             navController = navController,
-            appState = appState,
-            accountId = accountId,
-            onAccountSelect = onAccountSelect,
-            onNotificationConsume = onNotificationConsume,
-        )
-        settingsGraph(navController, accountId, onAddAccount)
-        appFeatureDestinations(navController, accountId)
+            startDestination = MailGraph,
+            enterTransition = {
+                fadeIn(tween(NAVIGATION_FADE_IN_MILLIS))
+            },
+            exitTransition = {
+                fadeOut(tween(NAVIGATION_FADE_OUT_MILLIS))
+            },
+            popEnterTransition = {
+                fadeIn(tween(NAVIGATION_FADE_IN_MILLIS))
+            },
+            popExitTransition = {
+                fadeOut(tween(NAVIGATION_FADE_OUT_MILLIS))
+            },
+        ) {
+            mailGraph(
+                appState = appState,
+                accountId = accountId,
+                onNotificationConsume = onNotificationConsume,
+                onOpenDrawer = { scope.launch { drawerState.open() } },
+            )
+            settingsGraph(navController, accountId, onAddAccount)
+            appFeatureDestinations(navController, accountId)
+        }
     }
 }
 
@@ -114,9 +131,7 @@ internal fun mailNavigationActions(
         // Replace any existing unified entry instead of stacking a second
         // one, but never pop the graph itself: that would destroy the
         // account entry underneath, throwing away its loaded list and its
-        // ViewModel. Back no longer returns to that entry — inside the mail
-        // surface back works the drawer — so the drawer is how it is reached,
-        // and picking any account mailbox pops this entry back off.
+        // ViewModel. Back returns to that entry like any other pop.
         navController.navigate(UnifiedInboxDestination) {
             popUpTo<UnifiedInboxDestination> { inclusive = true }
             launchSingleTop = true

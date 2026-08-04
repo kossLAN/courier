@@ -27,6 +27,7 @@ import dev.kosslan.mail.core.ui.R as CoreUiR
 import dev.kosslan.mail.feature.calendar.CalendarAction
 import dev.kosslan.mail.feature.calendar.CalendarDisplayConfig
 import dev.kosslan.mail.feature.calendar.CalendarEditorUiState
+import dev.kosslan.mail.feature.calendar.CalendarError
 import dev.kosslan.mail.feature.calendar.R
 
 @Composable
@@ -37,12 +38,20 @@ internal fun CalendarEditorDialog(
     isSaving: Boolean,
     onAction: (CalendarAction) -> Unit,
     display: CalendarDisplayConfig = CalendarDisplayConfig(),
+    error: CalendarError? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = { onAction(CalendarAction.DismissEditor) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        CalendarEditorSheetContent(editor, calendars, isSaving, onAction, display = display)
+        CalendarEditorSheetContent(
+            editor,
+            calendars,
+            isSaving,
+            onAction,
+            display = display,
+            error = error,
+        )
     }
 }
 
@@ -54,6 +63,7 @@ internal fun CalendarEditorSheetContent(
     onAction: (CalendarAction) -> Unit,
     modifier: Modifier = Modifier,
     display: CalendarDisplayConfig = CalendarDisplayConfig(),
+    error: CalendarError? = null,
 ) {
     // Fill the sheet's own maximum height exactly: a fractional height makes
     // the fully-dragged sheet overshoot its content and snap back.
@@ -66,7 +76,7 @@ internal fun CalendarEditorSheetContent(
     ) {
         CalendarEditorHeader(editor, isSaving, onAction)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        CalendarEditorFields(editor, calendars, display, isSaving, onAction)
+        CalendarEditorFields(editor, calendars, display, isSaving, onAction, error = error)
     }
 }
 

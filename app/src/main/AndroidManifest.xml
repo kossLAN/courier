@@ -5,7 +5,13 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Predictive back keeps gesture-navigation edge swipes fully
+         system-owned, so a back swipe can never half-deliver touches that
+         twitch the navigation drawer before back fires. UnusedAttribute:
+         devices below API 33 deliberately ignore the opt-in. -->
     <application
+        android:enableOnBackInvokedCallback="true"
+        tools:ignore="UnusedAttribute"
         android:name=".MailApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

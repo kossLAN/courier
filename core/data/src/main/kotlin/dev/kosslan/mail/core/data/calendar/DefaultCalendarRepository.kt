@@ -313,13 +313,22 @@ private fun dev.kosslan.mail.core.database.StoredCalendarEvent.rsvpReplyTo(): Js
 internal suspend fun <Value> calendarResult(block: suspend () -> Value): AppResult<Value> = try {
     AppResult.Success(block())
 } catch (error: JmapException) {
+    logCalendarFailure(error)
     AppResult.Failure(error.toCalendarAppError())
 } catch (error: DateTimeException) {
+    logCalendarFailure(error)
     AppResult.Failure(AppError.Protocol(error.message))
 } catch (error: SerializationException) {
+    logCalendarFailure(error)
     AppResult.Failure(AppError.Protocol(error.message))
 } catch (error: IllegalArgumentException) {
+    logCalendarFailure(error)
     AppResult.Failure(AppError.Protocol(error.message))
+}
+
+/** Log-and-map: keeps a rejected write diagnosable from a device log. */
+private fun logCalendarFailure(error: Exception) {
+    CALENDAR_LOGGER.log(Level.WARNING, "Calendar operation failed", error)
 }
 
 private fun JmapException.toCalendarAppError(): AppError = when (this) {
