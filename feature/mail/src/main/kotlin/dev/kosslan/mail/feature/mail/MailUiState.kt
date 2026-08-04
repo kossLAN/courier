@@ -8,6 +8,7 @@ import dev.kosslan.mail.core.model.EmailPage
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.MailDraft
 import dev.kosslan.mail.core.model.Mailbox
+import dev.kosslan.mail.core.model.SwipeSettings
 import dev.kosslan.mail.core.ui.EmailInlineResource
 import java.time.Instant
 
@@ -28,6 +29,7 @@ internal data class MailUiState(
     val now: Instant = Instant.EPOCH,
     val showSenderFavicons: Boolean = false,
     val senderFavicons: Map<String, ByteArray> = emptyMap(),
+    val swipe: SwipeSettings = SwipeSettings(),
 )
 
 /**
@@ -151,6 +153,8 @@ internal sealed interface MailAction {
     data class MarkUnread(val email: EmailSummary) : MailAction
 
     data class MarkRead(val email: EmailSummary) : MailAction
+
+    data class MarkSpam(val email: EmailSummary) : MailAction
 
     data class DeleteEmail(val email: EmailKey) : MailAction
 

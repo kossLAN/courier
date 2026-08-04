@@ -103,13 +103,6 @@ public fun findTrashMailbox(mailboxes: List<Mailbox>): Mailbox? = findSpecialMai
         ),
 )
 
-/** Finds the archive mailbox by role, then by common name fallbacks. */
-public fun findArchiveMailbox(mailboxes: List<Mailbox>): Mailbox? = findSpecialMailbox(
-    mailboxes = mailboxes,
-    roles = setOf("archive"),
-    names = setOf("archive", "archives", "archived"),
-)
-
 /** Finds the junk mailbox by role, then by common localized name fallbacks. */
 public fun findJunkMailbox(mailboxes: List<Mailbox>): Mailbox? = findSpecialMailbox(
     mailboxes = mailboxes,

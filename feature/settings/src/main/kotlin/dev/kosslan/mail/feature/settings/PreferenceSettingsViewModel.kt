@@ -9,7 +9,6 @@ import dev.kosslan.mail.core.model.AccountSettingsOverrides
 import dev.kosslan.mail.core.model.AppIcon
 import dev.kosslan.mail.core.model.AppSettings
 import dev.kosslan.mail.core.model.AppearanceSettings
-import dev.kosslan.mail.core.model.ArchiveSettings
 import dev.kosslan.mail.core.model.CalendarSettings
 import dev.kosslan.mail.core.model.ComposeSettings
 import dev.kosslan.mail.core.model.DownloadSettings
@@ -69,8 +68,6 @@ internal sealed interface SettingsMutation {
     data class Reading(val value: ReadingSettings) : SettingsMutation
 
     data class Swipe(val value: SwipeSettings) : SettingsMutation
-
-    data class Archive(val value: ArchiveSettings) : SettingsMutation
 
     data class Calendar(val value: CalendarSettings) : SettingsMutation
 
@@ -194,7 +191,6 @@ private fun AppSettings.applyGlobal(mutation: SettingsMutation): AppSettings = w
     is SettingsMutation.Composing,
     is SettingsMutation.Reading,
     is SettingsMutation.Swipe,
-    is SettingsMutation.Archive,
     is SettingsMutation.Notifications,
     is SettingsMutation.Downloads,
     is SettingsMutation.OfflineCache,
@@ -212,8 +208,6 @@ private fun AccountSettingsOverrides.applyAccount(
     is SettingsMutation.Reading -> copy(reading = mutation.value)
 
     is SettingsMutation.Swipe -> copy(swipe = mutation.value)
-
-    is SettingsMutation.Archive -> copy(archive = mutation.value)
 
     is SettingsMutation.Notifications -> copy(notifications = mutation.value)
 

@@ -16,22 +16,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxDefaults
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,21 +42,20 @@ import androidx.compose.ui.unit.dp
 import dev.kosslan.mail.core.model.DateFormat
 import dev.kosslan.mail.core.model.EmailSummary
 import dev.kosslan.mail.core.model.ListDateOptions
+import dev.kosslan.mail.core.model.SwipeSettings
 import dev.kosslan.mail.core.model.TimeFormat
 import dev.kosslan.mail.core.model.formatListDate
 import dev.kosslan.mail.core.ui.materialGroupArrangement
 import dev.kosslan.mail.core.ui.materialGroupShape
 import java.time.Instant
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun EmailList(
     emails: List<EmailSummary>,
     now: Instant,
-    onEmailSelect: (EmailSummary) -> Unit,
-    onFlagChange: (EmailSummary, Boolean) -> Unit,
-    onDelete: (EmailSummary) -> Unit,
+    actions: EmailRowActions,
     modifier: Modifier = Modifier,
+    swipe: SwipeSettings = SwipeSettings(),
     senderFavicon: (String?) -> ByteArray? = { null },
     isLoadingMore: Boolean = false,
     onLoadMore: () -> Unit = {},
@@ -93,10 +86,9 @@ internal fun EmailList(
             SwipeEmailListItem(
                 email = email,
                 now = now,
+                swipe = swipe,
+                actions = actions,
                 shape = materialGroupShape(index, emails.size),
-                onClick = { onEmailSelect(email) },
-                onFlagChange = { flagged -> onFlagChange(email, flagged) },
-                onDelete = { onDelete(email) },
                 faviconBytes = senderFavicon(email.sender?.email),
             )
         }
@@ -116,80 +108,6 @@ private fun LoadingMoreItem(modifier: Modifier = Modifier) {
             modifier = Modifier.size(24.dp),
             strokeWidth = 2.dp,
         )
-    }
-}
-
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun SwipeEmailListItem(
-    email: EmailSummary,
-    now: Instant,
-    onClick: () -> Unit,
-    onFlagChange: (Boolean) -> Unit,
-    onDelete: () -> Unit,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    faviconBytes: ByteArray? = null,
-) {
-    val scope = rememberCoroutineScope()
-    val dismissState =
-        rememberSwipeToDismissBoxState(
-            initialValue = SwipeToDismissBoxValue.Settled,
-            positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold,
-        )
-    SwipeToDismissBox(
-        state = dismissState,
-        modifier = modifier.testTag("email_row_${email.id}"),
-        enableDismissFromStartToEnd = false,
-        onDismiss = { value ->
-            scope.launch {
-                dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-                if (value == SwipeToDismissBoxValue.EndToStart) onDelete()
-            }
-        },
-        backgroundContent = {
-            SwipeBackground(dismissState.dismissDirection, shape)
-        },
-    ) {
-        EmailListItem(
-            email = email,
-            now = now,
-            onClick = onClick,
-            onFlagChange = onFlagChange,
-            shape = shape,
-            faviconBytes = faviconBytes,
-        )
-    }
-}
-
-@Composable
-private fun SwipeBackground(
-    direction: SwipeToDismissBoxValue,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-) {
-    val settled = direction != SwipeToDismissBoxValue.EndToStart
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        shape = shape,
-        color =
-            if (settled) {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            } else {
-                MaterialTheme.colorScheme.errorContainer
-            },
-    ) {
-        if (!settled) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                Text(
-                    text = stringResource(R.string.mail_delete),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
     }
 }
 

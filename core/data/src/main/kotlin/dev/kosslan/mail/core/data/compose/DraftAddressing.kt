@@ -23,7 +23,7 @@ internal fun addressing(
         DraftAddressing(to = source.to, cc = source.cc, bcc = source.bcc)
 
     mode == ComposeMode.REPLY ->
-        DraftAddressing(to = source.replyTargets())
+        DraftAddressing(to = source.replyTargets(identity))
 
     else -> replyAllAddressing(source, identity)
 }
@@ -31,7 +31,7 @@ internal fun addressing(
 private fun replyAllAddressing(source: EmailBody, identity: MailIdentity?): DraftAddressing {
     val ownAddress = identity?.email?.lowercase()
     val to =
-        (source.replyTargets() + source.to)
+        (source.replyTargets(identity) + source.to)
             .distinctAddresses()
             .filterNot { address -> address.email.lowercase() == ownAddress }
     val toAddresses = to.mapTo(mutableSetOf()) { it.email.lowercase() }
@@ -45,8 +45,23 @@ private fun replyAllAddressing(source: EmailBody, identity: MailIdentity?): Draf
     return DraftAddressing(to, cc)
 }
 
-private fun EmailBody.replyTargets(): List<EmailAddress> =
-    replyTo.ifEmpty { from }.distinctAddresses()
+/**
+ * An explicit Reply-To always wins. Otherwise a reply targets the sender —
+ * unless the active identity sent the message itself, in which case it
+ * re-targets the original recipients so following up on sent mail never
+ * addresses its author.
+ */
+private fun EmailBody.replyTargets(identity: MailIdentity?): List<EmailAddress> {
+    val explicit = replyTo.distinctAddresses()
+    if (explicit.isNotEmpty()) return explicit
+    val senders = from.distinctAddresses()
+    val ownAddress = identity?.email?.lowercase()
+    val sentBySelf =
+        ownAddress != null &&
+            senders.isNotEmpty() &&
+            senders.all { it.email.lowercase() == ownAddress }
+    return if (sentBySelf) to.distinctAddresses().ifEmpty { senders } else senders
+}
 
 private fun List<EmailAddress>.distinctAddresses(): List<EmailAddress> =
     distinctBy { address -> address.email.lowercase() }

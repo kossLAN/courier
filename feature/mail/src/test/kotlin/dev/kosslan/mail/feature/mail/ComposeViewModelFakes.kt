@@ -297,6 +297,9 @@ internal class FakeMailRepository : MailRepository {
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> = mutationResult()
 
+    override suspend fun moveToJunk(email: EmailKey): AppResult<MailMutationResult> =
+        mutationResult()
+
     override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> =
         mutationResult()
 

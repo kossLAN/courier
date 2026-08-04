@@ -52,6 +52,12 @@ public interface MailRepository {
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult>
 
+    /**
+     * Optimistically moves one email to the junk mailbox of the account that
+     * owns it. Fails when that account advertises no junk mailbox.
+     */
+    public suspend fun moveToJunk(email: EmailKey): AppResult<MailMutationResult>
+
     /** Optimistically destroys one email permanently. */
     public suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult>
 

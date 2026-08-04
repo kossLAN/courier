@@ -78,12 +78,10 @@ class MailboxTreeTest {
     fun `finds special mailboxes by role before localized name fallbacks`() {
         val roleTrash = mailbox("role-trash", "Wastebasket", role = "trash")
         val nameTrash = mailbox("name-trash", "Deleted Items")
-        val archive = mailbox("archive", "Archives")
         val junk = mailbox("junk", "Courrier indésirable")
-        val mailboxes = listOf(nameTrash, roleTrash, archive, junk)
+        val mailboxes = listOf(nameTrash, roleTrash, junk)
 
         assertEquals(roleTrash, findTrashMailbox(mailboxes))
-        assertEquals(archive, findArchiveMailbox(mailboxes))
         assertEquals(junk, findJunkMailbox(mailboxes))
         assertNull(findTrashMailbox(emptyList()))
     }

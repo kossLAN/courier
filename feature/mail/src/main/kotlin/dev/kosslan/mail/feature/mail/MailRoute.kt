@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
@@ -288,13 +289,6 @@ internal fun MailSurface(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val closeDrawer = { scope.launch { drawerState.close() } }
-    MailBackHandler(
-        threadOpen = state.thread != null,
-        drawerOpen = drawerState.isOpen,
-        onCloseDrawer = { closeDrawer() },
-        onOpenDrawer = { scope.launch { drawerState.open() } },
-        onAction = onAction,
-    )
     MailboxDrawer(
         drawerState = drawerState,
         width = drawerWidth,
@@ -319,6 +313,11 @@ internal fun MailSurface(
             state = state,
             onAction = onAction,
             onOpenMailboxes = { scope.launch { drawerState.open() } },
+            modifier =
+                Modifier.drawerOpenEdgeSwipe(
+                    enabled = state.thread == null,
+                    onOpen = { scope.launch { drawerState.open() } },
+                ),
             onCompose = onCompose,
             onOpenSendQueue = onOpenSendQueue,
             onOpenDrafts = onOpenDrafts,
@@ -330,32 +329,30 @@ internal fun MailSurface(
             onDismissSendUndo = onDismissQueuedSend,
         )
     }
+    MailBackHandler(
+        threadOpen = state.thread != null,
+        drawerOpen = drawerState.isOpen,
+        onAction = onAction,
+    )
 }
 
 /**
- * Back climbs one rung of the mail surface at a time and stops at the drawer:
- * an open thread returns to its list, a closed drawer opens, and an open drawer
- * closes again. It is deliberately always enabled, so back never reaches the
- * navigation host from here.
- *
- * `ModalNavigationDrawer` installs its own back handling while it is open, which
- * also closes the drawer. Whichever one wins produces the same rung, so the
- * apparent overlap is not redundant state to delete.
+ * Back only ever climbs out of an open conversation; the drawer is
+ * deliberately outside its reach and closes from the scrim, a swipe, or a
+ * selection instead. Composed after [MailboxDrawer] so this callback
+ * registers later and outranks the predictive-back handling
+ * `ModalNavigationDrawer` installs while open — otherwise back would close
+ * the drawer anyway. With nothing open it stays disabled, letting back reach
+ * the navigation host like any other screen.
  */
 @Composable
 private fun MailBackHandler(
     threadOpen: Boolean,
     drawerOpen: Boolean,
-    onCloseDrawer: () -> Unit,
-    onOpenDrawer: () -> Unit,
     onAction: (MailAction) -> Unit,
 ) {
-    BackHandler {
-        when {
-            drawerOpen -> onCloseDrawer()
-            threadOpen -> onAction(MailAction.BackToInbox)
-            else -> onOpenDrawer()
-        }
+    BackHandler(enabled = threadOpen || drawerOpen) {
+        if (!drawerOpen && threadOpen) onAction(MailAction.BackToInbox)
     }
 }
 

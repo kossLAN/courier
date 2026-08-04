@@ -335,6 +335,9 @@ private class RecordingMailRepository : MailRepository {
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> = error("Not used")
 
+    override suspend fun moveToJunk(email: EmailKey): AppResult<MailMutationResult> =
+        error("Not used")
+
     override suspend fun undoLastMove(): AppResult<MailMutationResult> = error("Not used")
 
     override suspend fun flushPendingMutations(): AppResult<Unit> = error("Not used")

@@ -95,6 +95,7 @@
     <string name="mail_settings">Impostazioni</string>
     <string name="mail_settings_group" tools:ignore="Typos">App</string>
     <string name="mail_show_remote_content" tools:ignore="Typos">Show remote content</string>
+    <string name="mail_spam" tools:ignore="Typos">Spam</string>
     <string name="mail_template_delete" tools:ignore="Typos">Delete %1$s</string>
     <string name="mail_template_name" tools:ignore="Typos">Template name</string>
     <string name="mail_template_save" tools:ignore="Typos">Save template</string>

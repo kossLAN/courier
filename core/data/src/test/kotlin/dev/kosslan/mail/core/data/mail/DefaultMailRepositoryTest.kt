@@ -320,6 +320,38 @@ class DefaultMailRepositoryTest {
     }
 
     @Test
+    fun `junk move resolves the owning account's junk mailbox by role`() = runTest {
+        val store = FakeAccountMailStore()
+        store.replaceMailboxes(
+            listOf(
+                storedMailbox("inbox", "Inbox", role = "inbox"),
+                storedMailbox("junk-1", "Spam", role = "junk"),
+            ),
+        )
+        store.replaceEmailPage("inbox", 0, listOf(storedEmail("e1")), "query-1", 1)
+        val repository = mutationRepository(store, FakeMailRemote(), online = false)
+
+        val result = repository.moveToJunk(key("e1"))
+
+        assertTrue(result.successValue().queued)
+        assertEquals(setOf("junk-1"), store.email("e1")?.mailboxIds)
+    }
+
+    @Test
+    fun `junk move without a junk mailbox fails and leaves the cache untouched`() = runTest {
+        val store = FakeAccountMailStore()
+        store.replaceMailboxes(listOf(storedMailbox("inbox", "Inbox", role = "inbox")))
+        store.replaceEmailPage("inbox", 0, listOf(storedEmail("e1")), "query-1", 1)
+        val repository = mutationRepository(store, FakeMailRemote(), online = false)
+
+        val result = repository.moveToJunk(key("e1"))
+
+        assertInstanceOf(AppResult.Failure::class.java, result)
+        assertEquals(setOf("inbox"), store.email("e1")?.mailboxIds)
+        assertEquals(emptyList<StoredOutboxOperation>(), store.outboxOperations())
+    }
+
+    @Test
     fun `destroy writes Room first and rolls back a rejected request`() = runTest {
         val store = FakeAccountMailStore()
         val body =
@@ -720,6 +752,28 @@ private fun storedEmail(id: String): StoredEmail = StoredEmail(
     subject = "Subject $id",
     preview = "Preview",
     hasAttachment = false,
+)
+
+private fun storedMailbox(id: String, name: String, role: String?): StoredMailbox = StoredMailbox(
+    id = id,
+    name = name,
+    parentId = null,
+    role = role,
+    sortOrder = 0,
+    totalEmails = 0,
+    unreadEmails = 0,
+    totalThreads = 0,
+    unreadThreads = 0,
+    mayReadItems = true,
+    mayAddItems = true,
+    mayRemoveItems = true,
+    maySetSeen = true,
+    maySetKeywords = true,
+    mayCreateChild = false,
+    mayRename = false,
+    mayDelete = false,
+    maySubmit = false,
+    isSubscribed = true,
 )
 
 private fun key(id: String): EmailKey = EmailKey(ACCOUNT, id)

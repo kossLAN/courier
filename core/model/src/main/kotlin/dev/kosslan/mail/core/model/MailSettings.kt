@@ -52,17 +52,30 @@ public data class ReadingSettings(
         listOf(QuickAction.REPLY, QuickAction.REPLY_ALL, QuickAction.FORWARD),
 )
 
-/** Mail-list swipe gesture preferences. */
+/**
+ * Mail-list swipe gesture preferences.
+ *
+ * Each direction reveals its actions in order as buttons under the row; a
+ * full swipe performs the first action directly. [leftActions] belong to a
+ * leftward swipe (buttons revealed at the row's end), [rightActions] to a
+ * rightward one. An empty list disables that direction.
+ */
 @Serializable
 public data class SwipeSettings(
-    public val leftAction: SwipeAction = SwipeAction.ARCHIVE,
-    public val rightAction: SwipeAction = SwipeAction.READ,
-    public val mode: SwipeMode = SwipeMode.INSTANT,
-)
+    public val leftActions: List<SwipeAction> = listOf(SwipeAction.DELETE),
+    public val rightActions: List<SwipeAction> = listOf(SwipeAction.READ),
+) {
+    /** Drops duplicates and caps each direction at [MAX_SWIPE_ACTIONS]. */
+    public fun sanitized(): SwipeSettings = SwipeSettings(
+        leftActions = leftActions.distinct().take(MAX_SWIPE_ACTIONS),
+        rightActions = rightActions.distinct().take(MAX_SWIPE_ACTIONS),
+    )
 
-/** Archive mailbox organization preference. */
-@Serializable
-public data class ArchiveSettings(public val mode: ArchiveMode = ArchiveMode.SINGLE)
+    public companion object {
+        /** The most actions one swipe direction can reveal. */
+        public const val MAX_SWIPE_ACTIONS: Int = 3
+    }
+}
 
 /** Background body-cache limits for offline reading. */
 @Serializable

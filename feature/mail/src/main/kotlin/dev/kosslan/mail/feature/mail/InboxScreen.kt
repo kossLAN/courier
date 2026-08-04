@@ -40,9 +40,7 @@ internal fun InboxScreen(
     onOpenMailboxes: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
-    onEmailSelect: (EmailSummary) -> Unit,
-    onFlagChange: (EmailSummary, Boolean) -> Unit,
-    onDelete: (EmailSummary) -> Unit,
+    rowActions: EmailRowActions,
     onCompose: () -> Unit,
     onOpenSendQueue: () -> Unit,
     onOpenDrafts: () -> Unit,
@@ -98,9 +96,7 @@ internal fun InboxScreen(
             state = state,
             onRefresh = onRefresh,
             onLoadMore = onLoadMore,
-            onEmailSelect = onEmailSelect,
-            onFlagChange = onFlagChange,
-            onDelete = onDelete,
+            rowActions = rowActions,
             modifier = Modifier.fillMaxSize().padding(innerPadding),
         )
     }
@@ -160,9 +156,7 @@ private fun InboxContent(
     state: MailUiState,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
-    onEmailSelect: (EmailSummary) -> Unit,
-    onFlagChange: (EmailSummary, Boolean) -> Unit,
-    onDelete: (EmailSummary) -> Unit,
+    rowActions: EmailRowActions,
     modifier: Modifier = Modifier,
 ) {
     val visibleEmails = state.visibleEmails()
@@ -191,9 +185,8 @@ private fun InboxContent(
                 EmailList(
                     emails = visibleEmails,
                     now = state.now,
-                    onEmailSelect = onEmailSelect,
-                    onFlagChange = onFlagChange,
-                    onDelete = onDelete,
+                    actions = rowActions,
+                    swipe = state.swipe,
                     senderFavicon = senderFavicon,
                     isLoadingMore = state.isLoadingMore,
                     onLoadMore = onLoadMore,

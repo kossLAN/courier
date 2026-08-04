@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
 /** Loads thread bodies and their inline resources into the active mail state. */
 internal class MailThreadLoader(
     private val state: MutableStateFlow<MailUiState>,
-    private val senderFavicons: MailSenderFaviconBinding,
+    private val senderFavicons: MailSettingsBinding,
 ) {
     suspend fun load(repository: MailRepository, summary: EmailSummary) {
         val threadResult = repository.thread(summary.threadKey)

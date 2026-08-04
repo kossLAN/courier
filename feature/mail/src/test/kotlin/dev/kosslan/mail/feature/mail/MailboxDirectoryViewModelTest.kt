@@ -162,6 +162,9 @@ private class FakeMailboxRepository : MailRepository {
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> = error("Not used")
 
+    override suspend fun moveToJunk(email: EmailKey): AppResult<MailMutationResult> =
+        error("Not used")
+
     override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> =
         error("Not used")
 

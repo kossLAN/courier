@@ -63,7 +63,11 @@ internal class SenderFaviconController(
 internal fun senderFaviconKey(senderEmail: String?): String? =
     senderEmail?.trim()?.lowercase()?.takeIf(String::isNotEmpty)
 
-internal class MailSenderFaviconBinding(
+/**
+ * Binds the account's settings stream into mail state: the rows' swipe
+ * actions directly, and sender favicons through their controller.
+ */
+internal class MailSettingsBinding(
     private val scope: CoroutineScope,
     private val settingsRepository: SettingsRepository,
     senderFaviconRepository: SenderFaviconRepository,
@@ -91,7 +95,12 @@ internal class MailSenderFaviconBinding(
             scope.launch {
                 settingsRepository.observe(accountId).collect { settings ->
                     val enabled = settings.privacy.showSenderFavicons
-                    state.update { it.copy(showSenderFavicons = enabled) }
+                    state.update {
+                        it.copy(
+                            showSenderFavicons = enabled,
+                            swipe = settings.swipe.sanitized(),
+                        )
+                    }
                     controller.setEnabled(
                         value = enabled,
                         senderEmails = state.value.senderEmails(),

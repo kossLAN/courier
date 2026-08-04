@@ -131,11 +131,7 @@
     <string name="settings_accounts" tools:ignore="Typos">Accounts</string>
     <string name="settings_accounts_description" tools:ignore="Typos">Add or remove connected mail accounts.</string>
     <string name="settings_accounts_section" tools:ignore="Typos">Connected accounts</string>
-    <string name="settings_action_archive" tools:ignore="Typos">Archive</string>
     <string name="settings_action_delete">Eliminar</string>
-    <string name="settings_action_move" tools:ignore="Typos">Move</string>
-    <string name="settings_action_none" tools:ignore="Typos">None</string>
-    <string name="settings_action_pin" tools:ignore="Typos">Toggle pinned</string>
     <string name="settings_action_read" tools:ignore="Typos">Toggle read</string>
     <string name="settings_action_spam" tools:ignore="Typos">Mark as spam</string>
     <string name="settings_action_star" tools:ignore="Typos">Toggle starred</string>
@@ -247,18 +243,22 @@
     <string name="settings_section_remote_content" tools:ignore="Typos">Remote content</string>
     <string name="settings_section_sender_display" tools:ignore="Typos">Sender display</string>
     <string name="settings_section_sending" tools:ignore="Typos">Sending</string>
-    <string name="settings_section_swipe_actions" tools:ignore="Typos">Swipe actions</string>
     <string name="settings_section_unified_inbox" tools:ignore="Typos">Unified inbox</string>
     <string name="settings_security_description" tools:ignore="Typos">Manage your password, authenticator app, app passwords, and API keys.</string>
     <string name="settings_send_delay" tools:ignore="Typos">Undo-send window</string>
     <string name="settings_send_immediately" tools:ignore="Typos">Send immediately</string>
     <string name="settings_sender_favicons" tools:ignore="Typos">Show sender favicons</string>
     <string name="settings_show_preview" tools:ignore="Typos">Show message preview</string>
-    <string name="settings_swipe_instant" tools:ignore="Typos">Perform immediately</string>
+    <string name="settings_swipe_add" tools:ignore="Typos">Add action</string>
     <string name="settings_swipe_left" tools:ignore="Typos">Swipe left</string>
-    <string name="settings_swipe_mode" tools:ignore="Typos">Swipe behavior</string>
-    <string name="settings_swipe_reveal" tools:ignore="Typos">Reveal action button</string>
+    <string name="settings_swipe_left_description" tools:ignore="Typos">Buttons revealed by swiping a message toward the left.</string>
+    <string name="settings_swipe_move_down" tools:ignore="Typos">Move down</string>
+    <string name="settings_swipe_move_up" tools:ignore="Typos">Move up</string>
+    <string name="settings_swipe_none" tools:ignore="Typos">No swipe actions</string>
+    <string name="settings_swipe_primary_hint" tools:ignore="Typos">Runs on a full swipe</string>
+    <string name="settings_swipe_remove" tools:ignore="Typos">Remove</string>
     <string name="settings_swipe_right" tools:ignore="Typos">Swipe right</string>
+    <string name="settings_swipe_right_description" tools:ignore="Typos">Buttons revealed by swiping a message toward the right.</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_dark">Oscuro</string>
     <string name="settings_theme_light">Claro</string>

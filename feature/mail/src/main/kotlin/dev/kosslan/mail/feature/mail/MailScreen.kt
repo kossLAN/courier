@@ -103,24 +103,7 @@ private fun MailPrimaryContent(
                 onOpenMailboxes = onOpenMailboxes,
                 onRefresh = { onAction(MailAction.Refresh) },
                 onLoadMore = { onAction(MailAction.LoadMore) },
-                onEmailSelect = { email ->
-                    // A draft email resumes editing instead of opening the
-                    // read-only conversation.
-                    if (email.isDraft) {
-                        onCompose(
-                            ComposeRequest(
-                                mode = ComposeMode.DRAFT,
-                                sourceEmailId = email.id,
-                            ),
-                        )
-                    } else {
-                        onAction(MailAction.EmailSelected(email))
-                    }
-                },
-                onFlagChange = { email, flagged ->
-                    onAction(MailAction.FlagChanged(email, flagged))
-                },
-                onDelete = { onAction(MailAction.DeleteEmail(it.key)) },
+                rowActions = emailRowActions(onAction, onCompose),
                 onCompose = { onCompose(ComposeRequest()) },
                 onOpenSendQueue = onOpenSendQueue,
                 onOpenDrafts = onOpenDrafts,
@@ -130,6 +113,28 @@ private fun MailPrimaryContent(
         }
     }
 }
+
+/** Routes every message-row verb into [onAction], except draft resumption. */
+private fun emailRowActions(
+    onAction: (MailAction) -> Unit,
+    onCompose: (ComposeRequest) -> Unit,
+): EmailRowActions = EmailRowActions(
+    onSelect = { email ->
+        // A draft email resumes editing instead of opening the read-only
+        // conversation.
+        if (email.isDraft) {
+            onCompose(ComposeRequest(mode = ComposeMode.DRAFT, sourceEmailId = email.id))
+        } else {
+            onAction(MailAction.EmailSelected(email))
+        }
+    },
+    onFlagChange = { email, flagged -> onAction(MailAction.FlagChanged(email, flagged)) },
+    onSetSeen = { email, seen ->
+        onAction(if (seen) MailAction.MarkRead(email) else MailAction.MarkUnread(email))
+    },
+    onDelete = { onAction(MailAction.DeleteEmail(it.key)) },
+    onMarkSpam = { onAction(MailAction.MarkSpam(it)) },
+)
 
 @Composable
 private fun ThreadSurface(

@@ -45,7 +45,7 @@ public class MailViewModel @Inject internal constructor(
     private var pendingMutationJob: Job? = null
     private var draftJob: Job? = null
     private val senderFavicons =
-        MailSenderFaviconBinding(
+        MailSettingsBinding(
             scope = viewModelScope,
             settingsRepository = settingsRepository,
             senderFaviconRepository = senderFaviconRepository,
@@ -113,6 +113,8 @@ public class MailViewModel @Inject internal constructor(
                 mutableState.update { it.withThreadSeen(action.email.id, seen = true) }
                 mutate { it.setSeen(action.email.key, seen = true) }
             }
+
+            is MailAction.MarkSpam -> mutate { it.moveToJunk(action.email.key) }
 
             is MailAction.DeleteEmail -> mutate { it.destroyEmail(action.email) }
 

@@ -182,6 +182,21 @@ class UnifiedMailRepositoryTest {
     }
 
     @Test
+    fun `junk move routes to the owning account and arms its undo`() = runTest {
+        val personal = account()
+        val work = account()
+        val repository = unified(PERSONAL to personal, WORK to work)
+
+        repository.moveToJunk(EmailKey(WORK, "a"))
+        repository.undoLastMove()
+
+        assertEquals(listOf(EmailKey(WORK, "a")), work.junked)
+        assertEquals(emptyList<EmailKey>(), personal.junked)
+        assertEquals(1, work.undoCalls)
+        assertEquals(0, personal.undoCalls)
+    }
+
+    @Test
     fun `undo without a move through the merged inbox fails`() = runTest {
         val personal = account()
         val repository = unified(PERSONAL to personal)
@@ -335,6 +350,7 @@ private class RecordingMailRepository(
     val seen = mutableListOf<Pair<EmailKey, Boolean>>()
     val flagged = mutableListOf<Pair<EmailKey, Boolean>>()
     val moved = mutableListOf<Pair<EmailKey, Set<String>>>()
+    val junked = mutableListOf<EmailKey>()
     val bodies = mutableListOf<EmailKey>()
     val threads = mutableListOf<ThreadKey>()
     val downloads = mutableListOf<String>()
@@ -389,6 +405,11 @@ private class RecordingMailRepository(
         targetMailboxIds: Set<String>,
     ): AppResult<MailMutationResult> {
         moved += email to targetMailboxIds
+        return AppResult.Success(MailMutationResult(queued = false))
+    }
+
+    override suspend fun moveToJunk(email: EmailKey): AppResult<MailMutationResult> {
+        junked += email
         return AppResult.Success(MailMutationResult(queued = false))
     }
 

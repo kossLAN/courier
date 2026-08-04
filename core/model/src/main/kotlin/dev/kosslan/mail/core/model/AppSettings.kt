@@ -17,7 +17,6 @@ public data class AccountSettingsOverrides(
     public val composing: ComposeSettings? = null,
     public val reading: ReadingSettings? = null,
     public val swipe: SwipeSettings? = null,
-    public val archive: ArchiveSettings? = null,
     public val contacts: ContactsSettings? = null,
     public val files: FilesSettings? = null,
     public val notifications: NotificationSettings? = null,
@@ -40,7 +39,6 @@ public data class AppSettings(
     public val composing: ComposeSettings = ComposeSettings(),
     public val reading: ReadingSettings = ReadingSettings(),
     public val swipe: SwipeSettings = SwipeSettings(),
-    public val archive: ArchiveSettings = ArchiveSettings(),
     public val contacts: ContactsSettings = ContactsSettings(),
     public val calendar: CalendarSettings = CalendarSettings(),
     public val files: FilesSettings = FilesSettings(),
@@ -66,7 +64,6 @@ private fun AccountSettingsOverrides.applyTo(base: AppSettings): AppSettings {
             composing = composing ?: base.composing,
             reading = reading ?: base.reading,
             swipe = swipe ?: base.swipe,
-            archive = archive ?: base.archive,
         )
     return applyProductivityTo(mail)
 }

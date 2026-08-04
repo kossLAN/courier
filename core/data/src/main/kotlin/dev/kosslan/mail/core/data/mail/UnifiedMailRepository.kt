@@ -134,6 +134,16 @@ internal class UnifiedMailRepository(private val sources: StateFlow<Map<String, 
         result
     }
 
+    /** A junk move is a move like any other, so it also arms the owner's undo. */
+    override suspend fun moveToJunk(email: EmailKey): AppResult<MailMutationResult> =
+        undoMutex.withLock {
+            val result = withOwner(email.localAccountId) { it.moveToJunk(email) }
+            if (result is AppResult.Success) {
+                lastMoveOwner = email.localAccountId
+            }
+            result
+        }
+
     override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> =
         withOwner(email.localAccountId) { it.destroyEmail(email) }
 

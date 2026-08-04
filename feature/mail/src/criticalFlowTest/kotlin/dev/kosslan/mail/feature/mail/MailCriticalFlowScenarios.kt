@@ -8,10 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -124,15 +126,19 @@ abstract class MailCriticalFlowScenarios {
         assertEquals("e1", request?.source?.summary?.id)
     }
 
+    // Full swipes run each direction's configured primary action: the default
+    // rightward swipe toggles read state, the default leftward swipe deletes.
     @Test
-    fun swipeDeleteRemovesTheMessageAndArchiveSwipeDoesNothing() {
+    fun fullSwipesRunTheConfiguredPrimaryActions() {
         var state by mutableStateOf(previewInboxState())
+        val actions = mutableListOf<MailAction>()
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 MailTheme {
                     MailScreen(
                         state = state,
                         onAction = { action ->
+                            actions += action
                             if (action is MailAction.DeleteEmail) {
                                 state =
                                     state.copy(
@@ -152,9 +158,10 @@ abstract class MailCriticalFlowScenarios {
             }
         }
 
-        // The old archive gesture is gone: a start-to-end swipe is inert.
+        // e1 starts unread, so the read-toggle swipe marks it read.
         composeRule.onNodeWithTag("email_row_e1").performTouchInput { swipeRight() }
         composeRule.runOnIdle {
+            assertTrue(actions.any { it is MailAction.MarkRead && it.email.id == "e1" })
             assertEquals(listOf("e1", "e2", "e3"), state.page.emails.map { it.id })
         }
 
@@ -166,6 +173,34 @@ abstract class MailCriticalFlowScenarios {
         composeRule.runOnIdle {
             assertEquals(listOf("e2", "e3"), state.page.emails.map { it.id })
         }
+    }
+
+    // A partial swipe stops revealed instead of acting; the uncovered button
+    // then runs its action on tap.
+    @Test
+    fun partialSwipeRevealsTappableActionButtons() {
+        var deleted: EmailKey? = null
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MailTheme {
+                    MailScreen(
+                        state = previewInboxState(),
+                        onAction = { action ->
+                            if (action is MailAction.DeleteEmail) deleted = action.email
+                        },
+                        onOpenMailboxes = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("email_row_e2").performTouchInput {
+            swipeLeft(startX = centerX, endX = centerX - 120f)
+        }
+        composeRule.runOnIdle { assertEquals(null, deleted) }
+        composeRule.onNodeWithContentDescription("Delete").performClick()
+
+        composeRule.runOnIdle { assertEquals("e2", deleted?.id) }
     }
 
     @Test
@@ -301,25 +336,38 @@ abstract class MailCriticalFlowScenarios {
         composeRule.onNodeWithText("Settings").assertIsDisplayed()
     }
 
-    // Back is the drawer's main opening gesture: the system back swipe starts at
-    // the same screen edge, so it opens the drawer instead of leaving the list.
+    // The drawer opens from the start edge like a classic DrawerLayout; the
+    // Initial-pass claim must beat the rows' own swipe actions underneath.
     @Test
-    fun backOpensTheMailboxDrawerFromTheMessageList() {
+    fun edgeSwipeOpensTheMailboxDrawerFromTheMessageList() {
         composeRule.setContent { MailSurfaceUnderTest(previewInboxState()) }
 
         composeRule.onNodeWithText("Mailboxes").assertIsNotDisplayed()
+        composeRule.onRoot().performTouchInput { swipeRight(startX = 2f, endX = centerX) }
+
+        composeRule.onNodeWithText("Mailboxes").assertIsDisplayed()
+    }
+
+    // Back deliberately ignores the drawer: closing belongs to the scrim and
+    // to swipes. This must outrank the drawer's own predictive-back handling.
+    @Test
+    fun backDoesNotCloseTheOpenMailboxDrawer() {
+        composeRule.setContent { MailSurfaceUnderTest(previewInboxState()) }
+
+        composeRule.onNodeWithContentDescription("Mailboxes").performClick()
+        composeRule.onNodeWithText("Mailboxes").assertIsDisplayed()
         pressBack()
 
         composeRule.onNodeWithText("Mailboxes").assertIsDisplayed()
     }
 
     @Test
-    fun backClosesTheOpenMailboxDrawer() {
+    fun tapOutsideTheOpenMailboxDrawerClosesIt() {
         composeRule.setContent { MailSurfaceUnderTest(previewInboxState()) }
 
-        pressBack()
+        composeRule.onNodeWithContentDescription("Mailboxes").performClick()
         composeRule.onNodeWithText("Mailboxes").assertIsDisplayed()
-        pressBack()
+        composeRule.onRoot().performTouchInput { click(Offset(right - 10f, centerY)) }
 
         composeRule.onNodeWithText("Mailboxes").assertIsNotDisplayed()
     }
@@ -332,7 +380,7 @@ abstract class MailCriticalFlowScenarios {
         composeRule.setContent {
             MailSurfaceUnderTest(previewInboxState(), width = MailboxDrawerWidth.PARTIAL)
         }
-        pressBack()
+        composeRule.onNodeWithContentDescription("Mailboxes").performClick()
 
         assertEquals(0.75f, composeRule.openDrawerWidthFraction(), WIDTH_TOLERANCE)
     }
@@ -342,7 +390,7 @@ abstract class MailCriticalFlowScenarios {
         composeRule.setContent {
             MailSurfaceUnderTest(previewInboxState(), width = MailboxDrawerWidth.FULL)
         }
-        pressBack()
+        composeRule.onNodeWithContentDescription("Mailboxes").performClick()
 
         assertEquals(1f, composeRule.openDrawerWidthFraction(), WIDTH_TOLERANCE)
     }

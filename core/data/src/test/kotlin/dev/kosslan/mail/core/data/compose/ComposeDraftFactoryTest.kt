@@ -47,6 +47,68 @@ class ComposeDraftFactoryTest {
     }
 
     @Test
+    fun `reply targets the sender of a received message`() {
+        val draft =
+            ComposeDraftFactory.create(
+                id = "draft-1",
+                mode = ComposeMode.REPLY,
+                source = source(),
+                identity = identity(),
+                now = NOW,
+            )
+
+        assertEquals(listOf("sender@example.com"), draft.to.map(EmailAddress::email))
+    }
+
+    @Test
+    fun `reply to a message the identity sent targets its original recipients`() {
+        val sent =
+            source().copy(
+                from = listOf(EmailAddress("Alice", "Alice@Example.com")),
+                to =
+                    listOf(
+                        EmailAddress("Bob", "bob@example.com"),
+                        EmailAddress("Carol", "carol@example.com"),
+                    ),
+            )
+
+        val draft =
+            ComposeDraftFactory.create(
+                id = "draft-1",
+                mode = ComposeMode.REPLY,
+                source = sent,
+                identity = identity(),
+                now = NOW,
+            )
+
+        assertEquals(
+            listOf("bob@example.com", "carol@example.com"),
+            draft.to.map(EmailAddress::email),
+        )
+    }
+
+    @Test
+    fun `reply to own mail still honors an explicit reply-to`() {
+        val sent =
+            source().copy(
+                from = listOf(EmailAddress("Alice", "alice@example.com")),
+                to = listOf(EmailAddress("Bob", "bob@example.com")),
+                replyTo = listOf(EmailAddress("List", "list@example.com")),
+            )
+
+        val draft =
+            ComposeDraftFactory.create(
+                id = "draft-1",
+                mode = ComposeMode.REPLY,
+                source = sent,
+                identity = identity(),
+                now = NOW,
+            )
+
+        assertEquals(listOf("list@example.com"), draft.to.map(EmailAddress::email))
+    }
+
+    @Test
     fun `forward carries server blobs as sendable attachments`() {
         val draft =
             ComposeDraftFactory.create(

@@ -23,7 +23,9 @@ import dev.kosslan.mail.core.model.FilenameAttachment
 import dev.kosslan.mail.core.model.Mailbox
 import dev.kosslan.mail.core.model.ThreadKey
 import dev.kosslan.mail.core.model.attachmentDownloadFilename
+import dev.kosslan.mail.core.model.findJunkMailbox
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -136,6 +138,15 @@ internal class DefaultMailRepository(
         }
         pendingMoveUndo = MoveUndo(snapshot)
         result.toMutationResult()
+    }
+
+    override suspend fun moveToJunk(email: EmailKey): AppResult<MailMutationResult> {
+        val junk =
+            findJunkMailbox(observeMailboxes().first())
+                ?: return AppResult.Failure(
+                    AppError.Protocol("Account has no junk mailbox"),
+                )
+        return moveEmail(email, setOf(junk.id))
     }
 
     override suspend fun destroyEmail(email: EmailKey): AppResult<MailMutationResult> =

@@ -30,6 +30,7 @@
     <string name="mail_mark_read">Mark read</string>
     <string name="mail_trash">Trash</string>
     <string name="mail_delete">Delete</string>
+    <string name="mail_spam">Spam</string>
     <string name="mail_undo">Undo</string>
     <string name="mail_offline">Offline — changes will sync when you reconnect</string>
     <plurals name="mail_pending_changes">

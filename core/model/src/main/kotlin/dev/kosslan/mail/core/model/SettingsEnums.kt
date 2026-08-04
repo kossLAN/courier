@@ -123,12 +123,6 @@ public enum class AttachmentPosition {
 /** Action assigned to a mail-list swipe direction. */
 @Serializable
 public enum class SwipeAction {
-    /** Do nothing. */
-    NONE,
-
-    /** Archive the message. */
-    ARCHIVE,
-
     /** Delete the message. */
     DELETE,
 
@@ -140,22 +134,6 @@ public enum class SwipeAction {
 
     /** Toggle starred status. */
     STAR,
-
-    /** Toggle pinned status. */
-    PIN,
-
-    /** Open the move destination picker. */
-    MOVE,
-}
-
-/** Gesture behavior after the swipe threshold is reached. */
-@Serializable
-public enum class SwipeMode {
-    /** Perform the action immediately. */
-    INSTANT,
-
-    /** Reveal an action that requires a tap. */
-    REVEAL,
 }
 
 /** Action available in the reader's configurable quick-action bar. */
@@ -173,9 +151,6 @@ public enum class QuickAction {
     /** Delete the message. */
     DELETE,
 
-    /** Archive the message. */
-    ARCHIVE,
-
     /** Mark the message unread. */
     MARK_UNREAD,
 
@@ -190,19 +165,6 @@ public enum class QuickAction {
 
     /** Edit message keywords. */
     TAG,
-}
-
-/** Folder strategy used for archiving mail. */
-@Serializable
-public enum class ArchiveMode {
-    /** Use one archive mailbox. */
-    SINGLE,
-
-    /** Create one archive mailbox per year. */
-    YEAR,
-
-    /** Create one archive mailbox per month. */
-    MONTH,
 }
 
 /** Placement of folders in the files feature. */
